@@ -407,6 +407,8 @@ Full docs live at **[kingchddg901.github.io/Vacuum_Agent/docs](https://kingchddg
 
 **Contributing & internals**
 
+- [CONTRIBUTING.md](CONTRIBUTING.md) — start here: the gates a change has to clear, what CI actually runs, and why a test has to be able to fail. AI-assisted PRs welcome on the same terms as any other.
+
 - [Developer docs](https://kingchddg901.github.io/Vacuum_Agent/docs/dev/) — a reading-ordered index of every subsystem deep-dive
 - [Porting guide](https://kingchddg901.github.io/Vacuum_Agent/docs/contributing/porting-guide/) — adapting the adapter to other brands (Roborock, Dreame, Narwal, …)
 - [The Adapter Contract](https://kingchddg901.github.io/Vacuum_Agent/docs/dev/22-adapter-contract/) — what a brand must declare, and where the generated per-field schema lives
