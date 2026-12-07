@@ -502,6 +502,9 @@ TypedDict defined in `models/models.py`. Stored as a plain `dict` in
 > their own literals. A field the room already has wins; otherwise the profile answers;
 > otherwise the value is left empty ("nobody said") rather than defaulted to one brand's
 > vocabulary. See [21-adapter-system](21-adapter-system.md) §7.
+
+| Field | Type | Notes |
+|---|---|---|
 | `clean_passes` | `int` | Number of cleaning passes; minimum 1. |
 | `edge_mopping` | `bool` | Whether edge mopping is active. |
 | `path_type` | `str` | `"wide"` or `"narrow"`. **Brand-conditional — present only on brands that declare the axis, absent otherwise.** It and `clean_intensity` are the same physical property (pass density) under each brand's own name, so a room carries exactly one of the two: Roborock rooms carry `path_type`, Eufy rooms carry `clean_intensity`. Never `None` — a stored `None` stringifies to the literal `"None"`, which is truthy and in no vocabulary. Not backfilled; readers must tolerate absence. |

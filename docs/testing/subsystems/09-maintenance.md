@@ -103,7 +103,6 @@ Absorbing a reset is not counting it.
 | UAC-10 | **count-up is the same rule mirrored.** Eufy's `usage_hours` rises where Roborock's `time_left` falls; applied as written the spec would count nothing on Eufy. |
 | UAC-11 | direction is inferred per **entity**, not per brand — keeping doc 41's "holds both without a brand check". A per-adapter declaration would be strictly weaker. |
 | UAC-12 | **the one direction it drifts**, pinned as a decision: a reset inside an unobserved gap loses that gap (or books only the net). It fails LOW and SILENT, bounded by how long we can go unobserved. |
-
 | UAC-13/14 | **the source teaches us its own direction** — no declaration, no metadata. Roborock publishes no `state_class` on any sensor, so this is the path its parts take. |
 | UAC-15 | **a first movement that is a reset is OUTVOTED.** Locking on the first tick is right almost always and, when it is wrong, is wrong silently and permanently — it would book every later reset as runtime and ignore all real use. Majority self-corrects within two ordinary ticks. |
 | UAC-16 | nothing is booked while the direction is unknown. Booking on a guess is worse than booking late: the guess is unbounded, the wait costs one movement. |
@@ -112,6 +111,8 @@ Absorbing a reset is not counting it.
 **The learning cost, as a number:** one movement per source, once. MNT-7c and MNT-8b both show
 the tick explicitly rather than hiding it behind a fixture that declares `state_class`.
 
+| id | what it holds |
+| --- | --- |
 | UAC-18 | **a reading is normalised to HOURS from its own unit.** Measured live, not hypothesised: robin's lifetime clock reads MINUTES where alfred's and ivy's read hours, and the first real run booked 5 MINUTES of cleaning as 5 HOURS. Unknown unit means hours — the only default that leaves a correct source correct, and a wrong guess is 60x, which is not subtle. |
 | UAC-19 | **changing a source's unit needs no migration** — an old minutes baseline against a new hours reading is a move against expectation, so the reset branch re-baselines and books nothing. One reading spent, correct from the next. |
 | UAC-20 | **a borrowed counter's reset does not zero the borrower** — the failure that deleted `proxy_for` on 2026-09-12, and the proof it cannot recur. Eufy publishes no swivel-wheel counter, so the wheel borrows the filter's; under the old point-value maths resetting the filter dropped 46 → 0, the clamp absorbed it, and the wheel read BRAND NEW. The borrow was never the bug — a proxied part's reset has exactly the shape `observe` already refuses to count. Asserts the total *through* the reset, not merely after it: a version that zeroes then counts forward still passes a final-value check. |

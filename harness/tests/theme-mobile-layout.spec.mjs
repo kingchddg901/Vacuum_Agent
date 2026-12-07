@@ -3,10 +3,14 @@
  *
  * WHY THIS EXISTS
  * ---------------
- * e6bc123 made the Theme view picking-only on mobile, so the Palette/Tokens
- * editors were never REACHABLE below 600px and no gate covered them there. The
- * MOBILE_TOKEN_EDITOR test build (renderers/theme.js) makes them reachable —
- * which means it made a surface live at a width nothing measures. The existing
+ * e6bc1230 made the Theme view picking-only on mobile, so the Palette/Tokens
+ * editors were not REACHABLE below 600px and no gate covered them there. An
+ * experiment flag then made them reachable — a surface live at a width nothing
+ * measured — and 3667e1f1 RETIRED that flag on 2026-08-14 by shipping the
+ * behaviour unconditionally. `renderers/theme.js` carries no width gate at all
+ * now (`const activeTab = state.activeSubTab || "presets"`), so this is not a
+ * gate on a test build: it is the only thing measuring presets, Palette, Tokens
+ * and the draft Save/Discard footer at phone width for every user. The existing
  * POPULATED @390 block in i18n-layout.spec.mjs covers rooms / room_rules /
  * metrics / learning_review / maintenance, and deliberately not theme.
  *
@@ -32,9 +36,12 @@
  * .evcc-chip-icon resolving to 12.5px around a 20px glyph — every footer icon
  * overflowing its own box, invisible on screen because overflow-x is visible.
  *
- * If MOBILE_TOKEN_EDITOR is reverted to false this test still passes (the view
- * degrades to the presets grid, which already fits), so it is safe to keep
- * either way — and it is REQUIRED if the flag ever ships on.
+ * THE ESCAPE HATCH THIS COMMENT USED TO OFFER IS GONE, which is worth writing
+ * down rather than deleting. It read that reverting the experiment flag to false
+ * would leave this test passing against the presets grid, "so it is safe to keep
+ * either way — and it is REQUIRED if the flag ever ships on". It shipped on, and
+ * 3667e1f1 then removed the flag: there is no false to revert to and no degraded
+ * view to fall back on. This gate is load-bearing, not optional-either-way.
  */
 import { test, expect } from "@playwright/test";
 import { mountHarness, probeLayout, probeBleed } from "../lib/mount-page.mjs";

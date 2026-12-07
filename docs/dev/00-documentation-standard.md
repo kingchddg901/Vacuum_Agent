@@ -374,6 +374,26 @@ Before a release: §6 citations, §7 generated docs, `check_docs_index`, and
 > ⚠ `mkdocs --strict` is a **link** gate and nothing more. It has passed clean through
 > eleven false sentences. It can never be the freshness gate.
 
+**The MECHANICAL ones have since moved to every push**, which does not weaken the ruling
+above — it sharpens it. Editorial freshness stays a release gate because judging it needs
+a person. A doc claim that rots because of a *code* change in a *different file*, and
+whose correction carries no judgement at all, belongs in CI: the author had no reason to
+open the doc and nothing told them to. Four such gates run in `tests.yml`'s `generated
+docs` job — `check_generated_docs.py`, `doc_anchor.py --check`, `check_doc_citations.py`
+and `check_test_doc_counts.py` — and `check_docs_index.py` stays a doc-commit rule by the
+2026-06-12 ruling.
+
+`scripts/check_doc_tables.py` joined them on 2026-12-07 and is the one that answers a
+different question from the rest: **does the markdown still render as the author meant?**
+Every one of the others reads the source and would agree with a table markdown has already
+stopped reading as a table. Four tables in `docs/` were broken by an inserted blank line,
+blockquote, paragraph or `####` subsection — twenty-five rows, thirteen of them one
+coverage table, rendering on the site as literal `| UAC-13/14 | … |` prose — while every
+gate here stayed green. It asks it from the side that has no false positives: a pipe row
+must either open a table (its next line is a `|---|` delimiter) or sit inside one already
+open, so two tables stacked back to back with their own headers are fine and a fenced or
+four-space-indented code sample is not a table at all.
+
 > **QUOTING A CITATION — the convention.** When you need to show a citation (an example, a
 > defect being described, a rule being illustrated), write the line number **in prose**:
 > `` `core/manager.py` line 1566 ``, never `` `‹file›.py:1566` `` with the number inside

@@ -142,12 +142,24 @@ test("[PAS-9] the DEFAULT reads the real gallery — no opts needed", async () =
   //
   // The id is DERIVED, never hardcoded, for two separate reasons.
   //
-  // 1. Half the set comes from animal-svg/animals/index.json, which .gitignore:58
-  //    ignores because the integration generates it at HA startup — so it is absent
-  //    on a runner, and existingAnimalIds() swallows that with a bare catch. A
-  //    hardcoded "cat" would be a live test here and a vacuous one in CI: the same
-  //    trap 7322b06e fixed in gallery-completeness.spec.mjs. Deriving inside the
-  //    test process means each environment collides against ids it actually has.
+  // 1. The set comes from animal-svg/animals/index.json plus any gallery/animals/
+  //    descriptor, and existingAnimalIds() swallows a missing either with a bare
+  //    catch — so a hardcoded id cannot tell "absent" from "not colliding".
+  //
+  //    THE ORIGINAL REASON WAS STRONGER AND IS NOW OUT OF DATE, recorded rather
+  //    than deleted: the index was GITIGNORED, so it existed only on a box that had
+  //    booted HA and a hardcoded "cat" would have been live here and vacuous in CI.
+  //    That ignore rule turned out to be the defect behind a dead mascot after every
+  //    card-only HACS update; the index is TRACKED as of 2026-10-29 and .gitignore's
+  //    57-72 comment block is all that is left of the rule. So the environments no
+  //    longer differ, and "cat" would now be vacuous in BOTH — by reason 2, not by
+  //    absence. Deriving is still right for the reason below.
+  //
+  //    MEASURED 2026-12-07: existingAnimalIds() is the 7 names in index.json (fox
+  //    among them, so gallery/animals/fox.json adds nothing new), and exactly ONE of
+  //    them — `fox` — is outside RESERVED_IDS. `collidable` is therefore a set of one,
+  //    and hardcoding "fox" would pass today and rot silently the moment fox is
+  //    bundled or that descriptor moves.
   // 2. RESERVED_IDS is checked FIRST (it is an `else if`), so a bundled id like
   //    "cat" is rejected as built-in whether or not the guard is armed — it would
   //    survive the ablation. Only a NON-reserved existing id, i.e. one that reached

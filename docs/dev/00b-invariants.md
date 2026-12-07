@@ -1394,6 +1394,7 @@ durable writers may not.
   tell *"nothing here"* from *"not ours"*.
 - **PROVEN, by ablation — 2026-08-18.** Each guard was removed and the suite re-run; each
   reddens its own test and nothing else:
+
   | remove | goes red |
   |---|---|
   | `require_managed_vacuum` in `services/queue.py` | `[UV-1]`, `[UV-2]` |

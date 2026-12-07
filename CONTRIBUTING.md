@@ -87,6 +87,21 @@ npx playwright test -c harness/playwright.config.mjs
 scripts\test.bat --no-cov   # Python, Docker — needs Linux
 ```
 
+If you touched a test file or anything under `docs/`, these two run in CI and are worth
+running first — both are stdlib-only and sub-second:
+
+```bash
+python scripts/check_test_doc_counts.py   # every Cases number matches its file, and
+                                          # every test file is described somewhere
+python scripts/check_doc_tables.py        # every pipe row still renders as a table row
+```
+
+Add a test, and the first one goes red until the relevant table in `docs/testing/` names
+it. That is the whole ask — a row with the file, its case count, and what it guards. If
+the file registers its cases some other way (a loop, a `describe` block, `test.each`) the
+`^test(` count would be wrong, so describe it in prose instead; the gate accepts a mention
+and will not attach a false number to it.
+
 **A text change can be a visual change.** `card-visual.yml` renders every tab and gallery
 against committed baselines on any push touching `src/**`, so re-wording a string can fail
 it. Regenerate baselines only after confirming the diffs are intended, in the pinned Docker

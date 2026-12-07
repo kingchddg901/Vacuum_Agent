@@ -140,10 +140,17 @@ test("[FTL-5] every floor-name surface resolves through the helper", () => {
 /**
  * The shipped roster, read from the animals/ DIRECTORY.
  *
- * ⚠ NOT `animals/index.json`. That file is a RUNTIME ARTIFACT — `manifest.js` says the
- * integration "generates animals/index.json at startup from whatever .js files exist", and
- * `.gitignore:58` ignores it. So it exists on a box that has booted Home Assistant and
- * nowhere else: a first version of this read it, passed here, and failed CI with ENOENT.
+ * ⚠ NOT `animals/index.json`. That file is written at HA startup — `manifest.js` says the
+ * integration "generates animals/index.json at startup from whatever .js files exist" — so
+ * a first version of this read it, passed here, and failed CI with ENOENT.
+ *
+ * THAT REASON IS NOW OUT OF DATE and is kept because the conclusion survives it. The
+ * index USED to be gitignored, which is why it existed on a box that had booted Home
+ * Assistant and nowhere else. That ignore rule turned out to be the defect behind a dead
+ * mascot after every card-only HACS update, and the index has been TRACKED since
+ * 2026-10-29 (.gitignore 57-72 is now a comment block recording the removal). So reading
+ * it here would no longer ENOENT on a runner — the directory is still the right side of
+ * the mirror to read, for the reason below.
  *
  * `harness/tests/gallery-completeness.spec.mjs` had already hit this and written the reason
  * down. Reading that note first would have saved the red build — which is what

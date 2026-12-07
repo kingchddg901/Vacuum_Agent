@@ -19,6 +19,8 @@
 //   [AMI-7] the CANONICAL field is used, not the raw `current` the dropdown needs — a
 //           whitespace-named map must still match the stripped keys the card compares
 //           against, or the whitespace fix and this one cancel out
+//   [AMI-8] the older-integration shape: a snapshot carrying ONLY `current` and no
+//           `current_map_id` must decline and fall through, not reach for the raw field
 // Run: node --test src/state/active-map-id.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";

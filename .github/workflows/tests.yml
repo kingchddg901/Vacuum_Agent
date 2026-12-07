@@ -131,3 +131,20 @@ jobs:
       # Stdlib-only and well under a second, so it rides in this job like its siblings.
       - name: Check docs/testing/ case counts match the suite
         run: python scripts/check_test_doc_counts.py
+
+      # The gate above reads the SOURCE and therefore cannot see that the RENDERER
+      # disagrees with it: its row regex matches `| `name` | 12 |` wherever that text
+      # sits, so a row moved to the wrong side of a blank line still parses, still
+      # resolves and still agrees. Markdown ends a table at a blank line.
+      #
+      # MEASURED 2026-12-07 while adding rows: FOUR tables had already been broken this
+      # way and every gate in this job was green over all of them -- a blank line mid-
+      # table in docs/testing/frontend/unit-tests.md, and a blockquote, a paragraph and a
+      # whole `####` subsection inserted mid-table in docs/retired/dev/03-data-model.md,
+      # docs/testing/subsystems/06-learning.md and docs/testing/subsystems/09-maintenance.md.
+      # Twenty-five rows, including thirteen of one coverage table, rendered on the site as
+      # literal `| UAC-13/14 | ... |` prose. `mkdocs --strict` is clean on all of it,
+      # because a stray pipe row is legal paragraph text and that gate checks links.
+      # Stdlib-only and sub-second, so it rides in this job like its siblings.
+      - name: Check every pipe row in docs/ renders as a table row
+        run: python scripts/check_doc_tables.py

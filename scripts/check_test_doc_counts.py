@@ -23,10 +23,21 @@ be counted wrong by BOTH the doc and this gate, identically and silently. If tha
 starts happening, this gate is the wrong instrument and should be replaced by one that
 reads the runner's own summary.
 
+SECOND QUESTION, PROMOTED 2026-12-07: every test file in scope is DESCRIBED somewhere.
+This shipped as an advisory note because 30 files had no mention, and a gate that is red
+on arrival teaches nothing. Those 30 were written up the same day and the set reached
+zero, so coverage of the roster is now a hard failure — see the comment at the check.
+
 Dependency-free: it reads files and nothing else, so it rides in the docs job without
 npm ci or pip, exactly like check_doc_citations.py.
 
-Exit 0 clean, 1 on any mismatch or any row naming a file that does not exist.
+It is NOT a check that the tables RENDER. A row moved to the wrong side of a blank line
+still matches ROW and still agrees with its file, so this gate stays green over a table
+markdown has already stopped reading as a table. That is check_doc_tables.py's question,
+and two of those breaks were live when this one was written.
+
+Exit 0 clean, 1 on any mismatch, any row naming a file that does not exist, or any test
+file in scope that no doc mentions.
 """
 from __future__ import annotations
 
@@ -46,6 +57,12 @@ DOCS = ROOT / "docs" / "testing"
 # setup-adopt-room.test.mjs), so the rows it missed were the ones needing it most.
 ROW = re.compile(r"^\|\s*`([A-Za-z0-9._/-]+\.(?:test|spec)\.mjs)`\s*\|\s*(\d+)\s*\|", re.M)
 SUITE = re.compile(r"\*\*([\d,]+) cases across ([\d,]+) files\*\*")
+
+# Any backticked file name ANYWHERE in the prose, not only at the head of a table row.
+# This is what answers "is this file described somewhere", and it is deliberately the
+# same character class as ROW so the two halves of this gate cannot disagree about what
+# a name looks like.
+TOKEN = re.compile(r"`([A-Za-z0-9._/-]+\.(?:test|spec)\.mjs)`")
 
 SEARCH_GLOBS = (
     "src/**/*.test.mjs",
@@ -134,8 +151,40 @@ def main() -> int:
                 suite_bad.append(f"  {rel}: suite line says {c:,} cases across {f} files, "
                                  f"measured {src_cases:,} across {len(src_files)}")
 
-    if wrong or missing or suite_bad:
+    # EVERY TEST FILE IN SCOPE IS DESCRIBED SOMEWHERE. This shipped as an advisory note
+    # ("failing on it would make this gate red on arrival and tell you nothing") because
+    # 30 files had no mention at all. Those 30 were written up on 2026-12-07 and the set
+    # reached ZERO, so the note becomes the ratchet it was always waiting to be: adding a
+    # test file nobody describes, or deleting the row that describes one, is now red.
+    #
+    # IT NO LONGER ASKS BY SUBSTRING. The note used `basename not in <all doc text>`,
+    # under which `gallery-html.test.mjs` read as documented purely because it is a
+    # substring of `animal-gallery-html.test.mjs`. Harmless while the answer was advisory;
+    # a hole in the gate the moment it fails. It now resolves backticked tokens through
+    # the SAME resolve() the rows use. Both rules happened to agree at 30 on the day of
+    # the switch, so this closed a latent hole rather than a live one.
+    #
+    # A MENTION IS ENOUGH, not a row with a number: two harness specs are described in
+    # render-harness.md's `| Spec | Asserts | Runs |` table, which has no Cases column on
+    # purpose — one of them registers its 6 cases from a single looped `test(` call, so
+    # any number this gate could check for it would be 0 and would MISLEAD.
+    covered: set[str] = set()
+    for doc in docs:
+        for name in set(TOKEN.findall(io.open(doc, encoding="utf-8").read())):
+            path, _ = resolve(name, actual)
+            if path is not None:
+                covered.add(path)
+    undocumented = sorted(set(actual) - covered)
+
+    if wrong or missing or suite_bad or undocumented:
         print("check_test_doc_counts: FAIL\n")
+        if undocumented:
+            print(f"{len(undocumented)} test file(s) that no doc under "
+                  f"{DOCS.relative_to(ROOT)} mentions:")
+            print("\n".join(f"  {p}" for p in undocumented))
+            print("  Add a row to the table for that area, or — if the file's cases "
+                  "cannot be counted by the `^test(` rule — a prose mention, which this "
+                  "gate accepts and will not attach a false number to.\n")
         if wrong:
             print(f"{len(wrong)} row(s) whose Cases number no longer matches the file:")
             print("\n".join(wrong) + "\n")
@@ -149,21 +198,13 @@ def main() -> int:
               "a target for it.")
         return 1
 
-    # Not a failure: files nobody has written a row for. Reported so the number is visible
-    # rather than discovered, but failing on it would make this gate red on arrival and
-    # tell you nothing about the thing it exists to catch.
-    everything = "\n".join(io.open(d, encoding="utf-8").read() for d in docs)
-    undocumented = sorted(p for p in actual if p.rsplit("/", 1)[-1] not in everything)
-
     # PRINT WHAT WAS MEASURED, not only the answer: "clean over 117 of 135" and "clean
     # over 135 of 135" read identically otherwise, and the first one is how this gate
     # shipped its first version.
     print(f"check_test_doc_counts: clean — {checked} of {rows} row(s) across "
           f"{len(docs)} doc(s) checked and matching; suite line agrees at "
-          f"{src_cases:,} cases across {len(src_files)} files.")
-    if undocumented:
-        print(f"  note: {len(undocumented)} test file(s) are mentioned nowhere under "
-              f"{DOCS.relative_to(ROOT)} — not checked by this gate, and not a failure.")
+          f"{src_cases:,} cases across {len(src_files)} files; all "
+          f"{len(actual)} test file(s) in scope are described.")
     return 0
 
 

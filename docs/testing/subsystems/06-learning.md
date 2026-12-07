@@ -89,6 +89,9 @@ It was live when these were written: on the real box one vacuum's `room_stats` c
 > shape; deriving it from the thing under test is the self-referential trap, the same one
 > `tests/replay/test_harvest_units.py` fell into by importing the unit table it was
 > meant to be checking (see [`RN0RGR1H`](../../dev/00c-replicas.md)).
+
+| Source module | Stmts | Cov | Test file(s) | Layer | Mocking |
+|---------------|------:|----:|--------------|-------|-------|
 | `history_store.py` | 839 | 95% | `tests/unit/test_learning_history_store.py` | unit (`tmp_path` FS) | **bare x1** |
 | `stats_rebuilder.py` | 501 | 96% | `tests/unit/test_learning_stats_rebuilder.py` | unit (`tmp_path` FS) | **bare x1** |
 | `job_finalizer.py` | 641 | 95% | `tests/unit/test_learning_job_finalizer.py` + `tests/integration/test_learning_services.py` | unit (pure) + integration | **bare x8** |
