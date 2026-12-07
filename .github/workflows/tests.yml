@@ -117,3 +117,17 @@ jobs:
       # restating it) and ~1.2 s, so it rides in this job like its sibling.
       - name: Check every doc citation names something that exists
         run: python scripts/check_doc_citations.py
+
+      # The Cases column in docs/testing/ goes stale for the same reason the generated
+      # docs do, and belongs here for the same stated reason: a number rots because
+      # someone ADDED A TEST -- a code change, in a different file -- and correcting it
+      # carries no editorial judgement. The test's author has no reason to open the table
+      # and nothing tells them to.
+      #
+      # MEASURED 2026-12-07, which is why this exists: 18 of the 117 rows were wrong,
+      # several badly (progress-and-format.test.mjs documented as 6 cases, holding 12;
+      # steps-order 20 against 26) and most wrong for a long time. The suite line read
+      # 1,418 against a suite of 1,419. Nothing in the repo could see any of it.
+      # Stdlib-only and well under a second, so it rides in this job like its siblings.
+      - name: Check docs/testing/ case counts match the suite
+        run: python scripts/check_test_doc_counts.py
