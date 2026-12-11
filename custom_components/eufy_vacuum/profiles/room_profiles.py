@@ -732,10 +732,16 @@ _CLEAN_MODE_DISPLAY_ALIASES: dict[str, str] = {
 }
 
 
-# anchor: RNY1AHMD  the canonical clean-mode ALIAS TABLE -- the replica set. The card
-# carries the same table in src/clean-mode.js, alias for alias. Separate languages,
-# so they CANNOT share code and are pinned to each other by test instead: add an
-# alias to one, add it to the other. Load-bearing -- there is no unification.
+# anchor: RNY1AHMD  the canonical clean-mode FOLD -- the replica set. The card carries
+# the same table in src/clean-mode.js, alias for alias. Separate languages, so they
+# CANNOT share code and are pinned to each other by test instead: add an alias to one,
+# add it to the other. Load-bearing -- there is no unification.
+#
+# THE SET IS THREE, not two. src/state/room-editor.js carries a third site that now
+# DELEGATES to the card copy; it used to re-decide the vocabulary with a separator class
+# missing `&`, so it disagreed on four spellings -- including "Vacuum & Mop", the label
+# both adapters ship. This comment said "the card" singular while that third site
+# existed, which is how it stayed off the register. 00c-replicas.md has the measurement.
 def canonical_clean_mode(value: Any) -> str:
     """Normalize a clean_mode to its canonical token: vacuum | mop | vacuum_mop.
 

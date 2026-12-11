@@ -14,6 +14,14 @@
 // profiles/room_profiles.py, alias for alias. The two are separate languages and
 // cannot share code, so they are pinned to each other by test instead: if you add
 // an alias to one, add it to the other.
+//
+// THIS IS ALSO THE CARD-SIDE OWNER, and the set is three. src/state/room-editor.js
+// holds the third site; it DELEGATES here now, but for a long time it re-decided the
+// vocabulary with its own separator class and disagreed with this file on four
+// spellings -- every one of them containing `&`, including "Vacuum & Mop", the label
+// both adapters declare. So an alias added here reaches the editor for free, and
+// [THM-4] in src/state/room-editor-matching.test.mjs is what proves it still does.
+// Do NOT grow a private fold in a consumer: fold here, or call this.
 
 /**
  * Display spellings the card and older records use for the combined mode.

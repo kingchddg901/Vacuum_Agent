@@ -55,6 +55,8 @@
  * ============================================================
  */
 
+import { canonicalCleanMode } from "../clean-mode.js";
+
 export function applyRoomEditorState(proto) {
 
   /* =========================================================
@@ -182,6 +184,44 @@ export function applyRoomEditorState(proto) {
     return result;
   };
 
+  /* =========================================================
+     CLEAN-MODE FOLDS — REPLICA RNY1AHMD, THE THIRD SITE
+     =========================================================
+
+     These two WERE a third, private fold with its own idea of which spellings
+     mean the same mode, and it disagreed with the anchored pair. Measured over
+     the declared input set — the three canonical tokens plus every key of
+     `CLEAN_MODE_DISPLAY_ALIASES` plus the labels the adapters ship — 4 of 11
+     inputs resolved differently here than in `canonicalCleanMode`:
+
+       "vacuum & mop"  -> vacuum&mop   (anchored pair: vacuum_mop)
+       "vac & mop"     -> vac&mop      (anchored pair: vacuum_mop)
+       "vacmop"        -> vacmop       (anchored pair: vacuum_mop)
+       "Vacuum & Mop"  -> vacuum&mop   (anchored pair: vacuum_mop)
+
+     The cause is the separator class `[\s+_-]`, which does not contain `&` —
+     and `&` is the character in the label BOTH adapters actually ship
+     (`CLEAN_MODE_OPTIONS`: {"value": "vacuum_mop", "label": "Vacuum & Mop"}),
+     in the external-run wizard's chip ("Vac & Mop"), and in two of the five
+     aliases the backend owner declares. Nothing canonicalises clean_mode on
+     SAVE — every backend call site folds at READ time — so a stored value is
+     whatever was written, which is why `history_store.py` can report a live
+     store holding {'vacuum': 97, 'vacuum and mop': 5}. A mis-fold here is not
+     discarded: it renders a chip and it dedupes an option list, so it shows up
+     as the ISSUE #48 symptom this code exists to prevent — a mode chip reading
+     unselected, or a duplicate chip in the Cleaning Mode row.
+
+     So they now DELEGATE for the known vocabulary. The separator-insensitive
+     compare is kept only as the fallback for an unrecognised brand mode, where
+     "foo bar" and "foo_bar" should still read as one option. That makes this
+     site strictly more agreeing than before: every input the owner resolves to
+     a canonical token now resolves identically, and nothing else moves.
+     ========================================================= */
+
+  /** Separator-insensitive squash — the fallback for an UNKNOWN brand mode only. */
+  const squash = (value) =>
+    String(value ?? "").trim().toLowerCase().replace(/[\s+_-]+/g, "");
+
   /**
    * Canonical display value for clean mode options shown in the modal.
    * This removes duplicate UI entries like:
@@ -192,21 +232,13 @@ export function applyRoomEditorState(proto) {
    */
   proto._canonicalCleanModeDisplay = function (value) {
     const raw = String(value ?? "").trim();
-    const lowered = raw.toLowerCase().replace(/[\s+_-]+/g, "");
 
-    if (lowered === "vacuummop" || lowered === "vacuumandmop") {
-      return "Vacuum and mop";
+    switch (canonicalCleanMode(raw)) {
+      case "vacuum_mop": return "Vacuum and mop";
+      case "vacuum":     return "Vacuum";
+      case "mop":        return "Mop";
+      default:           return raw;
     }
-
-    if (lowered === "vacuum") {
-      return "Vacuum";
-    }
-
-    if (lowered === "mop") {
-      return "Mop";
-    }
-
-    return raw;
   };
 
   /**
@@ -214,13 +246,13 @@ export function applyRoomEditorState(proto) {
    * matching treats all vacuum+mop spellings as the same mode.
    */
   proto._canonicalCleanModeCompare = function (value) {
-    const raw = String(value ?? "").trim().toLowerCase().replace(/[\s+_-]+/g, "");
+    const canonical = canonicalCleanMode(value);
 
-    if (raw === "vacuummop" || raw === "vacuumandmop") return "vacuum_mop";
-    if (raw === "vacuum") return "vacuum";
-    if (raw === "mop") return "mop";
+    if (canonical === "vacuum" || canonical === "mop" || canonical === "vacuum_mop") {
+      return canonical;
+    }
 
-    return raw;
+    return squash(value);
   };
 
   /**

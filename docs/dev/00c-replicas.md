@@ -731,17 +731,55 @@ vocabulary, not domain logic on a cuttable seam.
 
 ---
 
-### `RNY1AHMD` — the canonical clean-mode ALIAS TABLE · **2 copies, 2 languages**
+### `RNY1AHMD` — the canonical clean-mode FOLD · **3 copies, 2 languages**
 
 | Site | Kind |
 |---|---|
 | `profiles/room_profiles.py::canonical_clean_mode` | **primary** |
 | `src/clean-mode.js` | the copy — alias for alias |
+| `src/state/room-editor.js::_canonicalCleanModeCompare` / `_canonicalCleanModeDisplay` | delegates to the copy; keeps a separator-insensitive fallback for UNKNOWN modes only |
 
 **Load-bearing.** Backend and card are separate languages and cannot share code; the block
 says so and names its own guard: *"pinned to each other by test instead: if you add an alias
 to one, add it to the other."* Severity **mutation** — the fold decides which mode a room
 dispatches as. `ISSUE #48` is what the halves disagreeing cost.
+
+**This said 2 copies and the set was 3.** The room editor carried its own fold with its own
+idea of which spellings mean the same mode, and it was never recorded here — so the replica
+ratchet could not see it and the divergence it had already grown was invisible to every gate.
+Measured over the declared input set (three canonical tokens + every alias key + the labels
+the adapters ship), the editor site answered differently on **4 of 11** inputs:
+
+| spelling | owner | editor, before |
+|---|---|---|
+| `"vacuum & mop"` | `vacuum_mop` | `vacuum&mop` |
+| `"vac & mop"` | `vacuum_mop` | `vac&mop` |
+| `"vacmop"` | `vacuum_mop` | `vacmop` |
+| `"Vacuum & Mop"` | `vacuum_mop` | `vacuum&mop` |
+
+The cause was a separator class `[\s+_-]` that does not contain `&` — and `&` is the
+character in the label **both** adapters declare (`CLEAN_MODE_OPTIONS`:
+`{"value": "vacuum_mop", "label": "Vacuum & Mop"}`), in the external-run wizard's chip
+(`external_jobs.mode_vacuum_mop` = `"Vac & Mop"`), and in two of the five aliases the primary
+declares. `[THM-1]` and `[THM-2]` in `src/state/room-editor-matching.test.mjs` were green
+throughout, because between them they asserted over ten hand-typed spellings and **not one
+contained an `&`** — a guard that exists reading as complete. Their input set is now derived
+from `CLEAN_MODE_DISPLAY_ALIASES`, and `[THM-4]` is the cross-site gate: it accumulates
+every divergence rather than aborting on the first, so it names the set and not one member.
+Ablation-proven — reverting either fold, or deleting the unknown-mode fallback, reddens a
+distinct test.
+
+Nothing canonicalises `clean_mode` on **save**: every backend call site folds at **read**
+time, so a stored value is whatever was written. `learning/history_store.py` records a survey
+of a live store holding `{'vacuum': 97, 'vacuum and mop': 5}`. That is why a fourth copy of
+this fold is not a theoretical hazard, and why a mis-fold is not discarded — it renders a
+chip and dedupes an option list.
+
+⚠ A **fourth** declaration of the clean-mode option set is not anchored here and is not a
+fold: `src/renderers/external-jobs.js` hand-types `["vacuum", "vacuum_mop", "mop"]` for the
+wizard's Mode chips rather than reading the adapter vocabulary the way the rows beneath it
+do. Noted, not fixed — it is an option *list*, so it belongs with the three
+`CLEAN_MODE_OPTIONS` declarations rather than with this fold, and those have no anchor yet.
 
 ---
 
@@ -1169,8 +1207,9 @@ it: *"ISSUE #48, twin of the same line."*
 
 Skip the fold and two rooms in one mode **stored differently** read as a mixed group, so the
 mode chip vanishes. Note this rides on [`RNY1AHMD`](00c-replicas.md) — `canonicalCleanMode`
-is itself the card half of a cross-language set, so the alias table and its two call sites
-form a three-deep chain.
+is itself the card half of a cross-language set, so the alias table and its call sites form
+a three-deep chain. Those call sites are now **three**: these two, plus the room editor's
+folds, which used to re-decide the vocabulary and since 2026-12-10 delegate like the rest.
 
 ---
 

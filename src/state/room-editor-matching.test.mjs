@@ -9,6 +9,9 @@
 //   ORD _buildOptionListForRole -> empty adapter -> [] (hide), dedupe by lc value, append current
 //   THM _canonicalCleanModeCompare / _canonicalCleanModeDisplay / isMopMode
 //       -> collapse vacuum_mop / "Vacuum and mop" / vacuum / mop
+//       -> [THM-4] is the REPLICA RNY1AHMD cross-site gate: these folds are the
+//          THIRD site of the clean-mode vocabulary and must agree with the owner's
+//          mirror in src/clean-mode.js on every spelling the owner declares
 //   RAC isEditorRoomCarpet -> carpet===true, else floorType carpet / carpet_* / carpet-*
 //   INT applyEditorProfile -> a profile's clean_intensity is stored VERBATIM
 //       (the profile<->select bridge is gone; only the adapter renames, for the wire)
@@ -16,6 +19,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { applyRoomEditorState } from "./room-editor.js";
+import { CLEAN_MODE_DISPLAY_ALIASES, canonicalCleanMode } from "../clean-mode.js";
 
 function makeCard(over = {}) {
   const proto = {};
@@ -38,9 +42,30 @@ function makeCard(over = {}) {
    THM — clean-mode canonicalization + isMopMode
    ========================================================= */
 
+/* The vacuum+mop spellings this file asserts over. DERIVED from the owner's own
+   alias table and from what the adapters actually ship — NOT hand-typed.
+
+   A hand-typed list is exactly how THM-1 and THM-2 stayed green while the fold
+   under test missed four inputs. The ten cases they carried between them did not
+   contain a single `&`, and `&` is the one character the old separator class
+   `[\s+_-]` did not strip — so "Vacuum & Mop", the label BOTH adapters declare in
+   `CLEAN_MODE_OPTIONS`, folded to "vacuum&mop" and compared unequal to the token.
+   A test whose name says "every spelling" must get the set from the declaration,
+   or its name is the only thing that is complete. */
+const VACUUM_MOP_SPELLINGS = [
+  // Every alias the owner declares for this target, whatever it grows to hold.
+  ...Object.entries(CLEAN_MODE_DISPLAY_ALIASES)
+    .filter(([, target]) => target === "vacuum_mop")
+    .map(([spelling]) => spelling),
+  "Vacuum & Mop",       // adapters/{roborock,dreame}/vocabulary.py CLEAN_MODE_OPTIONS label
+  "Vac & Mop",          // i18n en.js external_jobs.mode_vacuum_mop — the wizard chip
+  // Shape coverage the declarations do not supply: casing, padding, other separators.
+  "vacuum_mop", "vacuum mop", "VACUUM+MOP", "vacuum-and-mop", "  vacuum   mop  ",
+];
+
 test("[THM-1] _canonicalCleanModeDisplay collapses every vacuum+mop spelling to one label", () => {
   const c = makeCard();
-  for (const raw of ["vacuum_mop", "vacuum mop", "Vacuum and mop", "VACUUM+MOP", "vacuum-and-mop", "  vacuum   mop  "]) {
+  for (const raw of VACUUM_MOP_SPELLINGS) {
     assert.equal(c._canonicalCleanModeDisplay(raw), "Vacuum and mop", `display(${raw})`);
   }
   assert.equal(c._canonicalCleanModeDisplay("VACUUM"), "Vacuum");
@@ -54,14 +79,54 @@ test("[THM-1] _canonicalCleanModeDisplay collapses every vacuum+mop spelling to 
 
 test("[THM-2] _canonicalCleanModeCompare folds all vacuum+mop spellings to vacuum_mop", () => {
   const c = makeCard();
-  for (const raw of ["vacuum_mop", "Vacuum and mop", "VACUUM+MOP", "vacuum  mop"]) {
+  for (const raw of VACUUM_MOP_SPELLINGS) {
     assert.equal(c._canonicalCleanModeCompare(raw), "vacuum_mop", `compare(${raw})`);
   }
   assert.equal(c._canonicalCleanModeCompare("Vacuum"), "vacuum");
   assert.equal(c._canonicalCleanModeCompare("MOP"), "mop");
-  // Unknown -> stripped + lowered (separators removed), so display/compare disagree by design.
+  // An UNRECOGNISED brand mode keeps the separator-insensitive squash, so "foo bar"
+  // and "foo_bar" still read as one option in the dedupe. This is the ONE behaviour
+  // the delegation below deliberately does NOT hand to the owner (which lowercases
+  // but leaves separators alone), which makes this assertion load-bearing: delete the
+  // `squash` fallback and only this line goes red.
   assert.equal(c._canonicalCleanModeCompare("Auto Clean"), "autoclean");
   assert.equal(c._canonicalCleanModeCompare(null), "");
+});
+
+test("[THM-4] the editor fold AGREES with the anchored owner on every declared spelling", () => {
+  // REPLICA RNY1AHMD, the cross-site gate. `profiles/room_profiles.py::canonical_clean_mode`
+  // is the primary; `src/clean-mode.js` mirrors it; these editor folds are the THIRD site
+  // and had their own idea of the vocabulary. Nothing canonicalises clean_mode on SAVE —
+  // every backend call site folds at READ time — so a stored value is whatever was written,
+  // and three sites answering differently is the ISSUE #48 class of defect.
+  //
+  // The input set is the owner's own declarations plus the canonical tokens: add an alias
+  // to clean-mode.js and this test covers it without being edited. Add a FOURTH canonical
+  // token and this is what tells you the editor has not followed.
+  const c = makeCard();
+  const CANONICAL = new Set(["vacuum", "mop", "vacuum_mop"]);
+  // Deduped: the alias keys appear in VACUUM_MOP_SPELLINGS too, and a doubled input
+  // both inflates the denominator and prints each divergence twice.
+  const inputs = [...new Set([...CANONICAL, ...Object.keys(CLEAN_MODE_DISPLAY_ALIASES), ...VACUUM_MOP_SPELLINGS])];
+
+  // ACCUMULATE, don't assert per input. A bare assert in the loop aborts on the
+  // first mismatch and names one spelling, which is the difference between "fix
+  // this one" and "your fold disagrees on four things" -- and the four were the
+  // whole finding. Measured: before the delegation this listed "vacuum & mop",
+  // "vac & mop", "vacmop" and "Vacuum & Mop" together.
+  const diverged = [];
+  let agreed = 0;
+  for (const raw of inputs) {
+    const owner = canonicalCleanMode(raw);
+    if (!CANONICAL.has(owner)) continue;   // unknown modes are the fallback's business
+    const editor = c._canonicalCleanModeCompare(raw);
+    if (editor === owner) agreed += 1;
+    else diverged.push(`${JSON.stringify(raw)}: owner=${owner} editor=${editor}`);
+  }
+
+  assert.deepEqual(diverged, [], `the editor fold disagrees with canonicalCleanMode on:\n  ${diverged.join("\n  ")}`);
+  // The denominator, so an empty or filtered-away input set cannot read as a pass.
+  assert.equal(agreed, inputs.length, `expected every declared input to be known vocabulary, agreed on ${agreed}/${inputs.length}`);
 });
 
 test("[THM-3] isMopMode true for mop + vacuum_mop + wash, false for vacuum-only", () => {
