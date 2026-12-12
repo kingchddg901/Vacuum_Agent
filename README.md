@@ -416,7 +416,7 @@ Full docs live at **[kingchddg901.github.io/Vacuum_Agent/docs](https://kingchddg
 - [Translate the card](https://kingchddg901.github.io/Vacuum_Agent/docs/contributing/translating/) — add or fix a language (a translation is data, not code). Start from the [`en.reference.jsonc`](custom_components/eufy_vacuum/frontend/locales/en.reference.jsonc) template — the full key list with a context note per string
 - [Render harness](https://kingchddg901.github.io/Vacuum_Agent/docs/dev/frontend/render-harness/) — headless visual-regression + the live galleries ([how to run](https://kingchddg901.github.io/Vacuum_Agent/docs/testing/frontend/render-harness/))
 - [ha-adapter-pattern](https://github.com/kingchddg901/ha-adapter-pattern) — the runtime-configurable adapter pattern as a standalone, domain-agnostic guide
-- [Release checklist](RELEASE_CHECKLIST.md) — the cold-install smoke pass + tag-and-publish ritual
+- [Release checklist](RELEASE_CHECKLIST.md) — the five-dimension readiness audit, the cold-install smoke pass, and the tag-and-publish ritual
 
 ## For developers and porters
 
