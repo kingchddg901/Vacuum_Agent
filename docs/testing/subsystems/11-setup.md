@@ -27,6 +27,13 @@ Architecture reference: [31 — The Setup Layer](../../dev/31-setup-layer.md)
 - **Workflow** (`SW`) — `add_vacuum` (managed / blocked / already-done /
   no-manager) and `import_active_map` (discover + save). These are the only two
   functions in `workflow.py`.
+- **No-map messages** (`SW-9b`..`SW-9i`) — one sentence per cause, which the function's own
+  docstring calls not optional. The arms are pinned individually because collapsing two of them
+  is what sent ISSUE #55 and ISSUE #68 users to file bug reports about their own hardware's
+  documented limits. `[SW-9e]` holds the blank-state arm (#68); `[SW-9i]` holds the
+  `[MAP-ANCHOR-1]` refusal (#85) — a selector reporting a value matching none of the vacuum's
+  maps, which until then fell through to the generic arm and was told to go make a mapping run
+  it already had.
 - **Start protection** — the protection-status surface and its block reasons.
 - **Drift** — new-segment / removed-segment detection vs the last recorded room
   set, including the deep threshold/guard branches and the configured-vs-discovered

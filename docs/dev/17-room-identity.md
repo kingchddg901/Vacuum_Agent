@@ -83,6 +83,17 @@ select is display furniture whose state reads `"<name> (ID: <n>)"` while the id 
 declared sensor, so `current_map_id` defers to `get_active_map_id` and inherits its
 `[MAP-ANCHOR-1]` validation: **decline, never substitute.**
 
+Declining is now also **said**, not only logged. Until ISSUE #85 the refusal was a log line and
+nothing else: `get_active_map_id` returned None and the setup screen fell through to its generic
+arm — *complete a mapping run* and *a multi-map vacuum needs its map-selector entity* — which is
+wrong in both halves for this cause, and is the same pair of sentences ISSUE #55 and ISSUE #68 were
+each filed about. `setup/workflow.py::_no_map_message` now carries an arm that names the refused
+value and the ids it was judged against, reading `room_discovery.py::refused_active_map_value`.
+That helper and the resolver share ONE comparison, `_refuses_map_value`, deliberately: a message
+derived from a different source than the decision it describes can be wrong about its own cause.
+Pinned by `[SW-9i]`, and by `[RD-ANCHOR-1]` / `[RD-16]` / `[RD-23]` all going red together when
+that shared predicate is neutered.
+
 Publishing rung 2's label as the identity is what shipped in 2.2.3. Every room filtered out of the
 Rooms tab (`String(attrs.map_id) !== String(mapId)`), which rendered the first-run empty state on a
 fully configured vacuum, and `get_map_segments` carried the same string into `ensure_map_bucket`

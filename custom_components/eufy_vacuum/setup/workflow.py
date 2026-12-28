@@ -25,7 +25,11 @@ from typing import Any
 from homeassistant.core import HomeAssistant
 
 from ..const import DATA_RUNTIME, DOMAIN
-from ..rooms.room_discovery import discover_rooms_for_vacuum, get_active_map_id
+from ..rooms.room_discovery import (
+    discover_rooms_for_vacuum,
+    get_active_map_id,
+    refused_active_map_value,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -231,6 +235,34 @@ def _no_map_message(
             "map id, and Vacuum Agent will refuse it. If other values from this "
             "vacuum (battery, dock status) are arriving normally, that is the "
             "signature — the scalar half works and the map half does not."
+        )
+
+    # REFUSED, NOT ABSENT ([MAP-ANCHOR-1] / ISSUE #60, reported via ISSUE #85). The
+    # entity resolved and is reporting something, the maps enumerated, and the two do
+    # not match — so the resolver refused the value rather than guess which map was
+    # meant. It already logs precisely that, naming both sides; this screen did not,
+    # and sent the user to the fall-through below instead: complete a mapping run
+    # (they have) and you may need a map-selector entity (they have one). Those are
+    # the same two wrong sentences ISSUE #55 and ISSUE #68 were each filed about, for
+    # a third cause.
+    #
+    # Read through `refused_active_map_value`, which shares its comparison with the
+    # resolver — a message derived from a different source than the decision it
+    # describes can be wrong about its own cause.
+    _refused = refused_active_map_value(hass, vacuum_entity_id, config)
+    if _refused is not None:
+        _bad_value, _known_ids = _refused
+        return (
+            f"'{vacuum_entity_id}' has a map entity ({_active_map_entity}) reporting "
+            f"'{_bad_value}', which is not one of the maps this vacuum reports "
+            f"({', '.join(sorted(_known_ids))}). Vacuum Agent will not guess which map "
+            "was meant, so nothing was imported — your rooms and your map are fine. "
+            "The usual cause is that this role points at the wrong entity: a map "
+            "CAMERA reports a timestamp rather than a map id, and that is what this "
+            "looks like. You can repoint the role in the System tab. If it already IS "
+            "the map selector, then the names it offers and the names the vacuum "
+            "reports for its maps have diverged — that is worth reporting with "
+            "diagnostics attached, and this message is the useful half of the report."
         )
 
     # Refresh succeeded (or was a no-op) and we still have no anchor. Either the

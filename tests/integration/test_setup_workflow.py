@@ -568,6 +568,89 @@ async def test_sw9e_active_map_present_but_valueless_gets_its_own_message(
     )
 
 
+async def test_sw9i_a_selector_value_matching_no_map_says_which_and_against_what(
+    hass, manager, _no_panel
+):
+    """[SW-9i] ISSUE #85 / [MAP-ANCHOR-1] — REFUSED is not the same as ABSENT.
+
+    A Roborock S5 owner running the RoborockCustomMap companion integration reported
+    that setup found no maps, and guessed the cause was that companion renaming his
+    maps with a `_custom` suffix. The guess may or may not be right; the message he
+    got could not tell him either way, and that is the defect here.
+
+    When the map selector resolves, reports a real value, and the vacuum's maps
+    enumerate, but the two do not match, `get_active_map_id` refuses the value — and
+    logs exactly that, naming both sides. `_no_map_message` had no branch for it, so
+    the user fell through to the generic arm: complete a mapping run (he had one) and
+    a multi-map vacuum needs its map-selector entity (he has one). Those are the same
+    two wrong sentences ISSUE #55 and ISSUE #68 were each filed about. This is the
+    third cause to hit them, which is why the function's docstring says one message
+    per cause is not optional.
+
+    The shape here is his: `get_maps` reports "Main floor", the selector says
+    "Main floor_custom".
+
+    NOT A STOLEN MESSAGE. A BLANK selector state is #68's cause and keeps #68's
+    message — `refused_active_map_value` returns None for a blank state and this
+    branch sits below that one, so [SW-9e] is what holds the ordering.
+
+    NOT AN UNKNOWABLE SET either: the branch reads `_known_map_ids`, which answers
+    None whenever the maps cannot be enumerated, and [RD-16] pins that the guard
+    stays silent then rather than refusing a valid id on every restart.
+
+    ABLATION: delete the `refused_active_map_value` branch from `_no_map_message` and
+    this goes red on both forbidden sentences; drop the normalisation out of
+    `_refuses_map_value` and [RD-*]'s whitespace cases go red instead.
+    """
+    from homeassistant.core import SupportsResponse
+
+    register_adapter_config(_VAC, {
+        "adapter_id": "rb", "source": "code",
+        "entities": {"active_map": "select.alfred_selected_map"},
+        "discovery": {
+            "source": "service_response",
+            "maps_service": {"domain": "roborock", "service": "get_maps"},
+            "maps_rooms_key": "rooms", "map_name_key": "name",
+            "room_id_key": "segment_id", "room_name_key": "name",
+        },
+    })
+
+    async def _get_maps(call):
+        return {_VAC: {"maps": [{"flag": 0, "name": "Main floor",
+                                 "rooms": {"16": "KITCHEN"}}]}}
+
+    hass.services.async_register(
+        "roborock", "get_maps", _get_maps, supports_response=SupportsResponse.ONLY,
+    )
+    hass.states.async_set(_VAC, "docked")
+    # The selector names a map the vacuum does not report.
+    hass.states.async_set("select.alfred_selected_map", "Main floor_custom")
+    await add_vacuum(hass, _VAC)
+
+    result = await import_active_map(hass, _VAC)
+    msg = str(result.get("message") or "")
+
+    assert result["status"] != "success"
+    assert "Main floor_custom" in msg, (
+        "the message must quote the value that was refused — without it the user "
+        f"cannot tell which entity is wrong or why: {msg!r}"
+    )
+    assert "Main floor" in msg, (
+        "and it must name what the value was judged AGAINST; 'not a map id' with no "
+        f"list is unactionable: {msg!r}"
+    )
+    assert "select.alfred_selected_map" in msg, "name the entity holding the bad value"
+    # The two sentences that sent #55 and #68 the wrong way must not appear here.
+    assert "completed a mapping run" not in msg, (
+        "this vacuum HAS a mapped floor with a named room; sending the user to make "
+        "one is the generic arm leaking into a cause that is not it"
+    )
+    assert "map-selector entity" not in msg, (
+        "the selector exists and resolved — blaming its absence is exactly the #68 "
+        "mistake, one cause along"
+    )
+
+
 async def test_sw10_a_newly_discovered_room_is_adopted_not_already_done(hass, manager, _no_panel):
     """[SW-10] ISSUE #70 — the gate that made "Add room" a no-op.
 

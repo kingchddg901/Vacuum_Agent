@@ -222,7 +222,7 @@ def get_active_map_id(hass: HomeAssistant, vacuum_entity_id: str) -> str | None:
                 # and [MAP-ANCHOR-1] then refuses it as "not a map id". It is a real map
                 # and the only difference is invisible.
                 _value = normalize_map_id(value)
-                if known is not None and _value not in {normalize_map_id(k) for k in known}:
+                if _refuses_map_value(value, known):
                     # WARN ONCE PER MIS-BOUND ROLE, not once per resolution. This
                     # resolver runs on a ~60s timer, so an unthrottled warning gives the
                     # one user it exists for ~1440 identical lines a day, per vacuum,
@@ -307,6 +307,54 @@ def get_active_map_id(hass: HomeAssistant, vacuum_entity_id: str) -> str | None:
     if implicit is not None:
         return implicit
     return _single_cached_map_id(hass, vacuum_entity_id, config)
+
+
+def _refuses_map_value(value: str, known: set[str] | None) -> bool:
+    """[MAP-ANCHOR-1]'s comparison, in ONE place.
+
+    Extracted so the resolver that REFUSES a value and the setup message that has to
+    EXPLAIN the refusal cannot drift apart. They did not share this until ISSUE #85:
+    `get_active_map_id` refused and logged, while `_no_map_message` had no branch for
+    the cause at all and fell through to "complete a mapping run" — the generic
+    sentence that #55 and #68 were each filed about. A second copy of this predicate
+    is how the shorter copy becomes the bug.
+
+    ``known is None`` means the map set is not enumerable, and the caller must trust
+    the entity then — see `_known_map_ids`. Rejecting on an unknowable set would
+    refuse a VALID id on every restart.
+    """
+    if known is None:
+        return False
+    # ISSUE #62 — normalise BOTH sides; see the call site in get_active_map_id.
+    return normalize_map_id(value) not in {normalize_map_id(k) for k in known}
+
+
+def refused_active_map_value(
+    hass: HomeAssistant, vacuum_entity_id: str, config: dict | None = None
+) -> tuple[str, set[str]] | None:
+    """The value [MAP-ANCHOR-1] is refusing for this vacuum, and what it judged it against.
+
+    ``(raw_state, known_ids)`` when the active-map role resolves to an entity whose
+    state is present, non-blank, and matches none of the vacuum's enumerable map ids.
+    ``None`` in every other case — no role, no entity, a blank state (that is
+    [SW-9e]'s cause and has its own message), an unknowable map set, or a value that
+    matches fine.
+
+    Reads the SAME `entities.active_map` and the SAME `_known_map_ids` the resolver
+    reads, deliberately: a message derived from a different source than the decision
+    it describes is a message that can be wrong about its own cause.
+    """
+    cfg = config if config is not None else get_adapter_config(vacuum_entity_id)
+    entity = ((cfg or {}).get("entities") or {}).get("active_map")
+    if not entity:
+        return None
+    state = hass.states.get(entity)
+    if state is None or is_blank_state(state.state):
+        return None
+    known = _known_map_ids(hass, vacuum_entity_id, cfg)
+    if not _refuses_map_value(state.state, known):
+        return None
+    return state.state, known
 
 
 def _entity_registered(hass: HomeAssistant, entity_id: str) -> bool:
