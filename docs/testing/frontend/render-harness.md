@@ -254,13 +254,22 @@ failing screenshots are the blast radius — then re-run with it to accept.
 
 | Workflow | Trigger | Does |
 |---|---|---|
-| `.github/workflows/card-visual.yml` | PR (any branch) or push **to `master`** touching `src/**`, `harness/**`, `package.json`, `package-lock.json`, or the workflow file | runs `visual` + `device-theme` in the pinned image; uploads the diff report on failure |
+| `.github/workflows/card-visual.yml` | PR (any branch) or push **to `master`** touching `src/**`, `harness/**`, the shipped `locales/**`, the shipped `animal-svg/animals/**`, `package.json`, `package-lock.json`, or the workflow file | runs **every spec** in `harness/tests/` in the pinned image — not `visual` + `device-theme`, which is what this row used to say and what the workflow used to do: three named filters matched three of the then-seventeen spec files, and `smoke.spec.mjs` sat red for eight commits unnoticed. Uploads the diff report on failure |
 | `.github/workflows/node-tests.yml` | PR or push **to `master`** touching `scripts/**`, `src/theme-tags/**`, `harness/lib/**`, the animal-svg frontend, gallery animals, or `package.json` | `node --test scripts/*.test.mjs harness/lib/*.test.mjs` in the **pinned Playwright image** — covers the Chromium-driven sanitiser gates (animal SVG **and** the locale intake `sanitize-locale.test.mjs`), the submission/PR-gate cores, and the gallery-HTML builder |
 | `.github/workflows/theme-intake.yml` | `workflow_dispatch`, or push/PR to `gallery/themes/*.json`, `docs/**`, `mkdocs.yml`, or `harness/**` (push also on the workflow file) | four jobs (gallery / docs / publish / deploy): renders each theme export through the ingest gate **and** builds the MkDocs docs site (`mkdocs build --strict`); uploads PNG + docs artifacts (PR/dispatch) and **on push to master publishes both to the one GitHub Pages site — gallery at `/`, docs at `/docs`** — one-time: enable Pages → *GitHub Actions* source |
 | `.github/workflows/theme-submission.yml` | a `theme-submission`-labelled issue is opened | validates a pasted export, renders its preview, and opens a reviewable PR with the preview inline ([frontend/render-harness §8](../../dev/frontend/render-harness.md#8-theme-submission-issue--pr)) — not a gate, no spec; one-time: a `theme-submission` label + "Allow Actions to create PRs" |
 
 Both run in the pinned image, so local-Docker and CI agree byte-for-byte. They
 require `package-lock.json` to be committed (for `npm ci`).
+
+⚠ **A path filter can disarm a gate for exactly the change it guards.**
+`gallery-completeness.spec.mjs` holds the harness's `AnimalSVG` stub to the shipped
+`animal-svg/animals/` directory — so an animals-only commit is the one change that
+gate exists to catch, and until 2026-12-28 it was the one change that could not
+trigger it. `46378b0d` added a second fox and left the stub listing seven; the red
+surfaced days later off an unrelated `harness/` edit. Both this and the `locales/**`
+line above are the same correction: **if a spec reads a shipped directory, that
+directory belongs in the trigger list**, even when the spec lives somewhere else.
 
 `tests.yml` is the separate Python (pytest) gate. The Node test suites have their
 own workflow, `node-tests.yml` (above): it runs **every** `scripts/*.test.mjs`

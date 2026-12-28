@@ -12,6 +12,12 @@ on:
       - "harness/**"
       # the i18n specs read the shipped packs, so a pack-only change must trigger them
       - "custom_components/eufy_vacuum/frontend/locales/**"
+      # SAME REASON, AND IT COST A LATENT RED. gallery-completeness holds the harness's
+      # AnimalSVG stub to this DIRECTORY, so an animals-only commit is exactly the
+      # change that gate exists to catch -- and was the one change that could not
+      # trigger it. 46378b0d added a second fox and left the stub at seven; the gate
+      # only fired days later, off an unrelated harness/ edit.
+      - "custom_components/eufy_vacuum/frontend/animal-svg/animals/**"
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/card-visual.yml"
@@ -21,6 +27,12 @@ on:
       - "harness/**"
       # the i18n specs read the shipped packs, so a pack-only change must trigger them
       - "custom_components/eufy_vacuum/frontend/locales/**"
+      # SAME REASON, AND IT COST A LATENT RED. gallery-completeness holds the harness's
+      # AnimalSVG stub to this DIRECTORY, so an animals-only commit is exactly the
+      # change that gate exists to catch -- and was the one change that could not
+      # trigger it. 46378b0d added a second fox and left the stub at seven; the gate
+      # only fired days later, off an unrelated harness/ edit.
+      - "custom_components/eufy_vacuum/frontend/animal-svg/animals/**"
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/card-visual.yml"

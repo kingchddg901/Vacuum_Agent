@@ -32,6 +32,7 @@ animal-svg/
 │   ├── cat.js
 │   ├── dog.js
 │   ├── fox.js        community animal (generated from gallery/animals/fox.json)
+│   ├── red-fox-natural.js  community animal (from gallery/animals/red-fox-natural.json)
 │   ├── raccoon.js
 │   ├── parrot.js
 │   ├── snake.js

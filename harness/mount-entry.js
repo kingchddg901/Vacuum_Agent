@@ -79,13 +79,23 @@ import "../src/cards/profile-card.js";
 
 if (typeof window !== "undefined" && !window.AnimalSVG) {
   window.AnimalSVG = {
-    // MUST match custom_components/eufy_vacuum/frontend/animal-svg/animals/index.json.
-    // It did not: the stub listed five while seven shipped, so every harness shot of
-    // the mascot picker silently under-represented the product — `fox` and `mittens`
-    // were invisible to any render the harness produced. A hand-kept mirror of a
-    // shipped list drifts the moment the list grows, so gallery-completeness.spec.mjs
+    // MUST match the custom_components/eufy_vacuum/frontend/animal-svg/animals/
+    // DIRECTORY (not its index.json — the index is a second mirror, and a gate that
+    // compared one mirror to the other would pass while both drifted).
+    // It did not match: the stub listed five while seven shipped, so every harness shot
+    // of the mascot picker silently under-represented the product — `fox` and
+    // `mittens` were invisible to any render the harness produced. A hand-kept mirror
+    // of a shipped list drifts the moment the list grows, so gallery-completeness.spec.mjs
     // now fails when these disagree rather than leaving it to be noticed.
-    list: () => ["cat", "dog", "fox", "mittens", "parrot", "raccoon", "snake"],
+    //
+    // AND IT DRIFTED AGAIN, in exactly the shape this note warns about: 46378b0d added
+    // `red-fox-natural` (the second fox) and left the stub at seven. The gate did its
+    // job — but it only ran now, because card-visual.yml's path filter does not
+    // include custom_components/**, so an animals-only commit never triggers the one
+    // workflow that checks this. The red came from an unrelated harness/ change.
+    list: () => [
+      "cat", "dog", "fox", "mittens", "parrot", "raccoon", "red-fox-natural", "snake",
+    ],
     has: () => true,
     get: (name) => ({
       id: name,
