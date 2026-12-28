@@ -189,14 +189,65 @@ function registryLabel(id) {
   return m ? m[1] : null;
 }
 
-test("[ANM-1] the six species have keys; Mittens deliberately does not", () => {
+/**
+ * Animals that arrived through the gallery, read from the descriptors themselves.
+ *
+ * A community submission is named by its author and nothing mints a `vocab.animal.*`
+ * key for it, so requiring one would make the submission pipeline unusable — the
+ * generated module carries a `label` instead, and [ANM-3] is what proves a label beats
+ * a prettified id. Derived rather than listed: this roster is designed to GROW, and a
+ * literal list cannot admit the animals the pipeline exists to accept.
+ */
+function galleryAnimals() {
+  const dir = join(REPO, "gallery", "animals");
+  const out = new Set();
+  for (const f of readdirSync(dir)) {
+    if (!f.endsWith(".json")) continue;
+    const env = JSON.parse(readFileSync(join(dir, f), "utf8"));
+    const a = env && env.animal;
+    if (a && a.source === "community") out.add(a.id);
+  }
+  return out;
+}
+
+/**
+ * Gallery descriptors the project nonetheless SHIPS as a species, so they are held to
+ * the key requirement anyway.
+ *
+ * `fox` was authored as the pipeline's own first end-to-end proof, before
+ * `build-animal --first-party` existed to stamp `source: "core"` — so it sits in
+ * gallery/ wearing a community stamp it only has for historical reasons. Dropping it
+ * from the requirement on that technicality would silently stop guarding a name that
+ * ships in every install. One declared exception with its reason, in the house style
+ * of the DIV-1 list below.
+ */
+const SHIPPED_FROM_GALLERY = new Set(["fox"]);
+
+test("[ANM-1] every shipped species has a key; Mittens and community animals need none", () => {
   const ids = registryAnimals();
   assert.ok(ids.length >= 7, `roster looks wrong: ${ids.join(", ")}`);
-  const keyed = ids.filter((a) => `vocab.animal.${a}` in enCatalog);
-  const unkeyed = ids.filter((a) => !(`vocab.animal.${a}` in enCatalog));
-  assert.deepEqual(unkeyed, ["mittens"],
-    "only the memorial pet may be unkeyed; a species with no key reads English everywhere");
-  assert.deepEqual(keyed.sort(), ["cat", "dog", "fox", "parrot", "raccoon", "snake"]);
+  const community = galleryAnimals();
+
+  // Everything the project itself ships is a species noun and must be keyed. `snake`
+  // has no descriptor at all (it is hand-written, type:'custom') so it falls in here
+  // by not being a gallery animal, which is correct — it is still a shipped species.
+  const mustBeKeyed = ids.filter(
+    (a) => a !== "mittens" && (!community.has(a) || SHIPPED_FROM_GALLERY.has(a)),
+  );
+  const missing = mustBeKeyed.filter((a) => !(`vocab.animal.${a}` in enCatalog));
+  assert.deepEqual(missing, [],
+    `a shipped species with no key reads English everywhere: ${missing.join(", ")}`);
+
+  // Guard the guard: if the derivation ever resolves to a near-empty set the assertion
+  // above passes while checking nothing. The shipped species are cat, dog, fox, parrot,
+  // raccoon and snake, so anything below six means the derivation broke, not that an
+  // animal left.
+  assert.ok(mustBeKeyed.length >= 6,
+    `the keyed-species derivation collapsed to ${mustBeKeyed.length}: ${mustBeKeyed.join(", ")}`);
+
+  // The memorial pet stays deliberately unkeyed — she is a name, not a word ([ANM-2]).
+  assert.ok(!(`vocab.animal.mittens` in enCatalog),
+    "Mittens must stay unkeyed; her registry label is what carries her name");
 });
 
 test("[ANM-2] a memorial pet keeps its registry label in every language", () => {

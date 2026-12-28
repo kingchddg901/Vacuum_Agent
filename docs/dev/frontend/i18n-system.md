@@ -228,8 +228,14 @@ surfaces simply printed the registry id. Two things about them are worth stating
 - **A proper noun gets no key.** `mittens` is a memorial pet — the 🌈 Rainbow Bridge group
   exists to treat her as a name — so she is deliberately absent from `vocab.animal.*` and
   resolves through the registry's own label in every language. Same exemption
-  `font.opendyslexic` holds. `[ANM-1]` asserts she is the ONLY unkeyed entry, so a species
-  added without a key is caught rather than inheriting the exemption.
+  `font.opendyslexic` holds. A **community animal** is unkeyed for a different reason: it is
+  named by its author and nothing in the submission pipeline mints a key for it, so it too
+  resolves through its generated label. `[ANM-1]` derives both exemptions from source rather
+  than listing them — the gallery descriptors say which animals arrived that way — so a
+  SHIPPED species added without a key is still caught rather than inheriting either one.
+  `fox` is a declared exception inside that derivation: it predates
+  `build-animal --first-party`, so it carries a community stamp for historical reasons while
+  shipping as a species, and is held to the key requirement anyway.
 - **The fallback makes a completeness gate necessary.** Both helpers prettify an unkeyed id
   rather than failing, which means a registry entry with no key renders a plausible English
   word and reads exactly like a finished one. `[FTL-1]` and `[ANM-1]` are what tell
