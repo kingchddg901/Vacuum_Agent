@@ -114,6 +114,7 @@
       "prefixes": [
         "run_profiles."
       ],
+      "note": "The `run_profiles.` prefix is a DELIBERATE over-approximation: it sweeps all 34 keys in the namespace, while src/cards/profile-card.js names only three (exposed_as_button, room_count, run) and reaches seven more through renderStepsManifest. It cannot render the steps EDITOR at all. So a panel-only key will flag these images as stale when it is not: 2026-12-28, run_profiles.capture_vac_then_mop and .vac_then_mop_hint (the vacuum-then-mop chip, #84) did exactly that, and the fingerprint was re-baselined WITHOUT re-shooting after checking the card's imports and literal keys. Over-approximating is the right failure direction and is not to be narrowed casually -- these are hand-shot on a real HA box (docs/screenshots/lang/README.md: the pinned render image has no CJK or RTL fonts), so a missed staleness is six weeks of a wrong README, which has happened once. Before blessing a flag, confirm the key is unreachable from profile-card.js; otherwise re-shoot.",
       "keys": {
         "profile_card.configure": "13fdfca2",
         "profile_card.editor_map_label": "ab478f3e",
@@ -132,6 +133,7 @@
         "run_profiles.add_charge_step": "3f4fd48f",
         "run_profiles.add_wait_step": "3a80ced8",
         "run_profiles.capture_group": "37146e4f",
+        "run_profiles.capture_vac_then_mop": "885e8309",
         "run_profiles.create_profile": "dccc9c21",
         "run_profiles.editor_title_edit": "ca6e85e2",
         "run_profiles.editor_title_new": "483391d2",
@@ -159,7 +161,8 @@
         "run_profiles.steps_hint": "63295bf3",
         "run_profiles.steps_label": "82ece334",
         "run_profiles.subtitle": "239472f2",
-        "run_profiles.title": "736c1176"
+        "run_profiles.title": "736c1176",
+        "run_profiles.vac_then_mop_hint": "3bfe7a0a"
       }
     },
     "dashboard card with map, all languages": {

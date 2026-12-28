@@ -304,9 +304,44 @@ Three values are spec, not defaults — tune them deliberately:
   `src/`. Pointing any of it at `custom_components/eufy_vacuum/frontend/*.js` would
   render whatever was last deployed (that bundle only changes on
   `npm run build:deploy`) while every check stayed green.
+- **A predicate that isn't declared on the stub renders its TRUE branch** — in
+  every shot at once. See below.
 - **Don't sweep the harness into an `eufy_vacuum` release.** `harness/`,
   `.github/workflows/*`, `gallery/`, and the `package.json` devDeps are tooling;
   only `src/`, `custom_components/`, and `tests/` ship.
+
+### A predicate must not fall through to the stub's null-object
+
+`makeStubState` answers any accessor a fixture did not declare with a recording
+null-object: callable, indexable, coercible — and **truthy**. That is a sane default
+for *“give me a value”* and exactly backwards for *“is this true?”*, so every
+`if (state.somePredicate())` in a renderer takes the true branch, in every fixture,
+silently.
+
+It has cost coverage twice, in opposite directions:
+
+| accessor | absorbed as | what the shots then showed |
+|---|---|---|
+| `isBrandDefaultSetting` | `true` | the card believed every per-room setting was at its brand default and **hid** the suction, path and water chips — three accepted baselines stopped covering any setting chip at all |
+| `canVacThenMop` | `true` | the **Add vacuum, then mop** chip **appeared** in the run-profiles shot whether or not the fixture asked for it |
+
+The second is the worse one, and the reason this is a gotcha rather than a
+footnote: the chip would have gone on rendering with its capability gate
+*deleted*. **A shot that renders an element unconditionally is not covering that
+element** — it is a baseline that cannot go red for the thing it appears to watch.
+
+So: declare predicates in `essentials` (in `harness/fixtures/stub-state.js`) with the
+honest production answer for a flat fixture — which is `false` for both of these,
+because a fixture room has no brand behind it and declares no clean modes — and let a
+fixture that wants the true branch **opt in by name**, the way the run-profiles gallery
+entry does with `canVacThenMop: () => true`. `harness/lib/stub-state-predicates.test.mjs`
+(`SSP-*`) is what keeps that true; its `[SSP-4]` deliberately pins that *undeclared*
+accessors still absorb truthy, so the gate cannot be passing merely because the stub
+went false for everything.
+
+Both were found the same way — **a committed screenshot changing size** — and neither
+had a test until afterwards. If a baseline moves by a row's height after a change that
+added a conditional, suspect this before repinning.
 
 ### Escaping state is invisible in the source, and that is the real hazard
 

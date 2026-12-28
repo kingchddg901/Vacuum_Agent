@@ -2481,7 +2481,9 @@
     "steps_hint": "Vysát, zajet do doku k dobití a pokračovat v úklidu — vše v jednom spuštění.",
     "steps_label": "Kroky spuštění",
     "subtitle": "Uložte toto nastavení místností a znovu jej použijte později, aniž byste frontu museli ručně sestavovat znovu.",
-    "title": "Profily spuštění"
+    "title": "Profily spuštění",
+    "capture_vac_then_mop": "Přidat vysávání, pak vytírání",
+    "vac_then_mop_hint": "Vysávání, pak vytírání přidá oba průchody přes zapnuté místnosti. Místnost s kobercem se vysaje dvakrát."
   },
   "room_editor": {
     "access": "Přístup",
@@ -2843,7 +2845,9 @@
     "unable_delete": "Nelze odstranit spouštěcí profil.",
     "unable_overwrite": "Nelze přepsat spouštěcí profil.",
     "unable_run": "Nelze spustit spouštěcí profil.",
-    "unable_save": "Nelze uložit spouštěcí profil."
+    "unable_save": "Nelze uložit spouštěcí profil.",
+    "steps_preserved": "Uložené pořadí místností zůstalo zachováno. Otevřete Kroky spuštění a změňte, co tento profil spustí.",
+    "no_mop_mode": "Tento vysavač nehlásí režim vytírání, takže po vysávání vytírat nemůže."
   },
   "bind_base_station": {
     "dock_action_failed": "Akce doku selhala ({action})",

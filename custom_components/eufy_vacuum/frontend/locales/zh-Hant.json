@@ -2551,7 +2551,9 @@
     "steps_hint": "吸塵、停靠基站充電，再繼續清潔 — 全部在單次執行中完成。",
     "steps_label": "執行步驟",
     "subtitle": "儲存此房間設定，日後可直接重新套用，不必手動重建佇列。",
-    "title": "執行設定檔"
+    "title": "執行設定檔",
+    "capture_vac_then_mop": "新增先吸塵後拖地",
+    "vac_then_mop_hint": "先吸塵後拖地會為已啟用的房間新增兩次清潔。鋪地毯的房間會吸塵兩次。"
   },
   "saved_zones": {
     "area_m2": "{area} m²",
@@ -2650,7 +2652,9 @@
     "unable_delete": "無法刪除執行設定檔。",
     "unable_overwrite": "無法覆寫執行設定檔。",
     "unable_run": "無法執行此執行設定檔。",
-    "unable_save": "無法儲存執行設定檔。"
+    "unable_save": "無法儲存執行設定檔。",
+    "steps_preserved": "已保留已儲存的房間順序。開啟「執行步驟」即可變更此設定檔執行的內容。",
+    "no_mop_mode": "此掃地機未回報拖地模式，因此無法在吸塵後拖地。"
   },
   "bind_saved_zones": {
     "bad_geometry": "此區域沒有可清潔的有效範圍。",

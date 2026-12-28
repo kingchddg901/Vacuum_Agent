@@ -165,7 +165,9 @@
     "break_needs_group": "Añade primero un grupo de habitaciones — una carga o espera necesita uno antes y otro después.",
     "capture_no_rooms": "Activa primero algunas habitaciones y luego añádelas como grupo.",
     "steps_need_group": "Una limpieza necesita al menos un grupo de habitaciones que limpiar.",
-    "unable_run": "No se pudo ejecutar el perfil de limpieza."
+    "unable_run": "No se pudo ejecutar el perfil de limpieza.",
+    "steps_preserved": "Se ha conservado la secuencia de habitaciones guardada. Abre Pasos de la limpieza para cambiar lo que ejecuta este perfil.",
+    "no_mop_mode": "Esta aspiradora no indica un modo de fregado, así que no puede fregar después de aspirar."
   },
   "bind_setup": {
     "failed_add_vacuum": "No se pudo añadir el aspirador: {error}",
@@ -1561,7 +1563,9 @@
     "steps_capture_hint": "Configura las habitaciones que quieras a continuación en la vista Habitaciones y luego añádelas como grupo.",
     "steps_hint": "Aspira, vuelve a la base para recargar y sigue limpiando, todo en una sola limpieza.",
     "steps_label": "Pasos de la limpieza",
-    "step_zone": "Zona"
+    "step_zone": "Zona",
+    "capture_vac_then_mop": "Añadir aspirar y luego fregar",
+    "vac_then_mop_hint": "Aspirar y luego fregar añade las dos pasadas sobre las habitaciones activadas. Una habitación con moqueta se aspira dos veces."
   },
   "setup": {
     "add": "Añadir",

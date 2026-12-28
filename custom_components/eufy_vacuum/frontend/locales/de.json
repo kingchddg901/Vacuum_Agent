@@ -164,7 +164,9 @@
     "break_needs_group": "Füge zuerst eine Raumgruppe hinzu — ein Laden oder Warten braucht eine Gruppe davor und danach.",
     "capture_no_rooms": "Beziehe zuerst einige Räume ein und füge sie dann als Gruppe hinzu.",
     "steps_need_group": "Ein Lauf benötigt mindestens eine Gruppe von zu reinigenden Räumen.",
-    "unable_run": "Laufprofil konnte nicht ausgeführt werden."
+    "unable_run": "Laufprofil konnte nicht ausgeführt werden.",
+    "steps_preserved": "Die gespeicherte Raumfolge wurde beibehalten. Öffne die Laufschritte, um zu ändern, was dieses Profil ausführt.",
+    "no_mop_mode": "Dieser Saugroboter meldet keinen Wischmodus, kann also nach dem Saugen nicht wischen."
   },
   "bind_setup": {
     "failed_add_vacuum": "Saugroboter konnte nicht hinzugefügt werden: {error}",
@@ -1545,7 +1547,9 @@
     "steps_capture_hint": "Richte die als Nächstes gewünschten Räume in der Räume-Ansicht ein und füge sie dann als Gruppe hinzu.",
     "steps_hint": "Saugen, zum Aufladen andocken und dann weiterreinigen — alles in einem Lauf.",
     "steps_label": "Laufschritte",
-    "step_zone": "Zone"
+    "step_zone": "Zone",
+    "capture_vac_then_mop": "Saugen, dann Wischen hinzufügen",
+    "vac_then_mop_hint": "Saugen, dann Wischen fügt beide Durchgänge über die aktivierten Räume hinzu. Ein Teppichraum wird zweimal gesaugt."
   },
   "setup": {
     "add": "Hinzufügen",

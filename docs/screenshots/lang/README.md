@@ -66,4 +66,25 @@ hypothetical: the pair they replaced was committed 2026-07-09 showing **"RUNS AS
 carried the outdated wording for six weeks — through the v2.1.0 release. If a visible
 string in either card changes, re-shoot the affected set.
 
-Nothing gates this. There is no check that these images match the shipped strings.
+Something does gate this now, and this paragraph said otherwise for four months.
+`scripts/check-screenshot-freshness.mjs` landed the SAME DAY as the last edit to this
+file (both 2026-08-24) and names all three `profile_*.png` here; the two commits
+crossed, so the sentence was true when it was written and false by that evening.
+
+**What the gate actually watches is the STRINGS, not the images.** It fingerprints the
+English values of the keys each family declares and fails when one moves — it cannot
+see whether anybody re-shot anything, and `--update` blesses a fingerprint without a
+single pixel changing. So it catches *a string moved under this image*, which is the
+2026-07-09 "RUNS AS" failure, and it does not catch *this image was never re-taken*.
+
+Two consequences worth knowing before you act on a red run:
+
+- The `routine card` family declares the whole `run_profiles.` prefix, 34 keys, while
+  `src/cards/profile-card.js` can render only ten of them and cannot render the steps
+  editor at all. A panel-only key therefore flags these images when nothing in them
+  changed — it happened on 2026-12-28 with the vacuum-then-mop chip. Check whether the
+  key is reachable from that card before re-shooting; the note in
+  `scripts/screenshot-i18n-manifest.json` records the last time that call was made.
+- Over-approximating is the RIGHT failure direction here and should not be narrowed
+  casually. These are hand-shot, so a missed staleness costs a release's worth of wrong
+  README rather than ten minutes.

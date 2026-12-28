@@ -2551,7 +2551,9 @@
     "steps_hint": "扫地、返回基站充电，然后继续清扫——全部在一次运行中完成。",
     "steps_label": "运行步骤",
     "subtitle": "保存此房间配置，以后可直接重新应用，无需手动重建队列。",
-    "title": "运行方案"
+    "title": "运行方案",
+    "capture_vac_then_mop": "添加先扫地后拖地",
+    "vac_then_mop_hint": "先扫地后拖地会为已启用的房间添加两遍清扫。铺地毯的房间会扫地两次。"
   },
   "saved_zones": {
     "area_m2": "{area} m²",
@@ -2650,7 +2652,9 @@
     "unable_delete": "无法删除运行方案。",
     "unable_overwrite": "无法覆盖运行方案。",
     "unable_run": "无法运行该运行方案。",
-    "unable_save": "无法保存运行方案。"
+    "unable_save": "无法保存运行方案。",
+    "steps_preserved": "已保留已保存的房间顺序。打开运行步骤即可更改此配置文件运行的内容。",
+    "no_mop_mode": "此扫地机未报告拖地模式，因此无法在扫地后拖地。"
   },
   "bind_saved_zones": {
     "bad_geometry": "此区域没有可清扫的有效范围。",

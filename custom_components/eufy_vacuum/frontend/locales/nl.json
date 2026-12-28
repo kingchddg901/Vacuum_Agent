@@ -164,7 +164,9 @@
     "break_needs_group": "Voeg eerst een kamergroep toe — een oplaad- of wachtstap heeft er één nodig ervoor en erna.",
     "capture_no_rooms": "Schakel eerst enkele kamers in en voeg ze dan als groep toe.",
     "steps_need_group": "Een run heeft minstens één groep kamers nodig om schoon te maken.",
-    "unable_run": "Kan runprofiel niet uitvoeren."
+    "unable_run": "Kan runprofiel niet uitvoeren.",
+    "steps_preserved": "De opgeslagen kamervolgorde is behouden. Open de Runstappen om te wijzigen wat dit profiel uitvoert.",
+    "no_mop_mode": "Deze stofzuiger meldt geen dweilstand, dus kan hij na het stofzuigen niet dweilen."
   },
   "bind_setup": {
     "failed_add_vacuum": "Stofzuiger toevoegen mislukt: {error}",
@@ -1545,7 +1547,9 @@
     "steps_capture_hint": "Stel in de Kamers-weergave de kamers in die je hierna wilt, en voeg ze dan als groep toe.",
     "steps_hint": "Stofzuigen, dockken om op te laden en dan verder schoonmaken — alles in één run.",
     "steps_label": "Runstappen",
-    "step_zone": "Zone"
+    "step_zone": "Zone",
+    "capture_vac_then_mop": "Stofzuigen en dan dweilen toevoegen",
+    "vac_then_mop_hint": "Stofzuigen en dan dweilen voegt beide rondes toe over de ingeschakelde kamers. Een kamer met tapijt wordt twee keer gestofzuigd."
   },
   "setup": {
     "add": "Toevoegen",

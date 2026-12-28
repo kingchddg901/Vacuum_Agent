@@ -3,6 +3,29 @@ pytest-asyncio>=1.3
 pytest-cov
 pytest-homeassistant-custom-component>=0.13.332
 
+# CEILING, not a floor, and the only one in this file.
+#
+# pytest-homeassistant-custom-component's `mock_bluetooth_adapters` fixture patches
+# `habluetooth.util.recover_adapter`. habluetooth 10 removed that name (the module now
+# exports `async_reset_adapter` / `AdapterRecoveryResult`), and phcc 0.13.375 has not
+# followed. The fixture is autouse, so the mismatch is not a handful of red tests: it
+# is an AttributeError at SETUP of every single one.
+#
+# Measured 2026-12-28 on a `--no-cache --pull` rebuild — HA 2026.10.4, phcc 0.13.375,
+# habluetooth 10.0.1 — **6301 errors, 0 passes**. Pinning <10 resolves habluetooth
+# 9.0.0, which has the attribute, and the suite is green again.
+#
+# WHY THIS IS NOT A LOCAL-ONLY PROBLEM: .github/workflows/tests.yml runs a bare
+# `pip install -r requirements_test.txt`, so CI resolves exactly what that rebuild
+# did. The breakage was invisible only because the local image was six weeks old and
+# the Tests job had not run since. A frozen image lies in BOTH directions — the usual
+# one is a false green on stale deps, this was a true green hiding a red CI.
+#
+# REMOVE THIS once phcc patches the fixture; it is upstream's bug, not a property of
+# this suite, and leaving a ceiling in place after it is fixed silently holds the test
+# stack a major version behind what production installs.
+habluetooth<10
+
 # pytest-xdist is a LOCAL ACCELERATOR, not part of the gate. CI runs `pytest
 # tests` with no `-n`, and the pre-push gate must match CI exactly -- xdist
 # redistributes tests across processes, which changes order and grouping, and a

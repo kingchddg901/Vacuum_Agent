@@ -165,7 +165,9 @@
     "break_needs_group": "Ajoutez d'abord un groupe de pièces — une charge ou une attente doit avoir un groupe avant et après elle.",
     "capture_no_rooms": "Activez d'abord des pièces, puis ajoutez-les comme groupe.",
     "steps_need_group": "Une tâche nécessite au moins un groupe de pièces à nettoyer.",
-    "unable_run": "Impossible de lancer le profil de tâche."
+    "unable_run": "Impossible de lancer le profil de tâche.",
+    "steps_preserved": "La séquence de pièces enregistrée a été conservée. Ouvrez les Étapes de la tâche pour modifier ce que ce profil exécute.",
+    "no_mop_mode": "Cet aspirateur ne signale aucun mode serpillière, il ne peut donc pas laver après avoir aspiré."
   },
   "bind_setup": {
     "failed_add_vacuum": "Échec de l'ajout de l'aspirateur : {error}",
@@ -1561,7 +1563,9 @@
     "steps_capture_hint": "Préparez les pièces souhaitées dans la vue Pièces, puis ajoutez-les comme groupe.",
     "steps_hint": "Aspirez, retournez à la station pour recharger, puis continuez le nettoyage — le tout en une seule tâche.",
     "steps_label": "Étapes de la tâche",
-    "step_zone": "Zone"
+    "step_zone": "Zone",
+    "capture_vac_then_mop": "Ajouter aspiration, puis serpillière",
+    "vac_then_mop_hint": "Aspiration, puis serpillière ajoute les deux passages sur les pièces activées. Une pièce avec moquette est aspirée deux fois."
   },
   "setup": {
     "add": "Ajouter",

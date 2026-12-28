@@ -651,6 +651,13 @@ const RUN_PROFILES_UNSUPPORTED_BREAK = {
     queueZonePickerOpen: () => false,
     // Likewise suppress the live zone-phase banner -- not relevant to a paused editor draft.
     liveZoneStatus: () => null,
+    // OPT IN to the "Add vacuum, then mop" chip. This is the only gallery case that
+    // renders the steps editor, so it is the only place that chip can be covered at
+    // all -- and the opt-in has to be explicit, because makeStubState now answers this
+    // predicate FALSE by default (a predicate must not absorb; see stub-state.js).
+    // Production reads it off the adapter's DECLARED clean_mode options, which a flat
+    // fixture has none of, so `true` here stands for "this robot declares a mop mode".
+    canVacThenMop: () => true,
   },
 };
 

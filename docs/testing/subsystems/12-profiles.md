@@ -42,6 +42,19 @@ Architecture reference: [docs/dev/16-profile-manager.md](../../dev/20-room-profi
   protected built-in set, and the apply-to-room path.
 - **Save-from-room** — building a profile from a room's current settings,
   including the overwrite-from-room variant.
+- **Overwrite must not flatten a sequence the live queue cannot spell** (`PM-36`…`PM-40`).
+  An overwrite re-snapshots its steps from the current queue, which is one flat list of
+  enabled rooms — so a room appearing in two `room_group`s ("vacuum the kitchen, then mop
+  it", issue #84) or two adjacent groups (issue #72) had no spelling there and was
+  destroyed. `PM-36`/`PM-37` pin each shape surviving; **`PM-38` is the one that keeps the
+  fix honest** — a profile the queue *can* represent must still be re-snapshotted, or
+  preservation becomes the `{**existing}` stale-steps bug the blanking was written for.
+  `PM-40` is the predicate's own truth table, and `PM-39` pins the clause (`[]` is
+  representable) that makes an emptiness guard dead code, so none is written.
+  All three ablations bite: removing the preserve branch reddens `PM-36`/`PM-37`; dropping
+  the adjacent-group check reddens `PM-37` and one `PM-40` row; preserving unconditionally
+  reddens `PM-38`/`PM-39` **and three pre-existing overwrite tests**, which is the
+  independent evidence that the stale-steps direction was already guarded.
 - **Pure normalization** (unit) — `room_profiles.py` field coercion, protected
   names, and the profile-match resolution used to label a room's current config.
 - **Adapter-sourced catalog seam** (unit, `test_profile_catalog.py`) —

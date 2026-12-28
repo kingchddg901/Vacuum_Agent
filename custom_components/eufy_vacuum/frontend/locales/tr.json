@@ -2479,7 +2479,9 @@
     "steps_hint": "Süpür, şarj için istasyona dön, sonra temizlemeye devam et — hepsi tek çalıştırmada.",
     "steps_label": "Çalıştırma adımları",
     "subtitle": "Bu oda kurulumunu kaydedin ve kuyruğu elle yeniden oluşturmadan sonra tekrar uygulayın.",
-    "title": "Çalıştırma Profilleri"
+    "title": "Çalıştırma Profilleri",
+    "capture_vac_then_mop": "Süpürme, sonra paspaslama ekle",
+    "vac_then_mop_hint": "Süpürme, sonra paspaslama etkin odalar için her iki geçişi ekler. Halı kaplı bir oda iki kez süpürülür."
   },
   "room_editor": {
     "access": "Erişim",
@@ -2841,7 +2843,9 @@
     "unable_delete": "Çalıştırma profili silinemedi.",
     "unable_overwrite": "Çalıştırma profilinin üzerine yazılamadı.",
     "unable_run": "Çalıştırma profili çalıştırılamadı.",
-    "unable_save": "Çalıştırma profili kaydedilemedi."
+    "unable_save": "Çalıştırma profili kaydedilemedi.",
+    "steps_preserved": "Kaydedilen oda sırası korundu. Bu profilin ne çalıştıracağını değiştirmek için Çalıştırma adımları bölümünü açın.",
+    "no_mop_mode": "Bu süpürge bir paspaslama modu bildirmiyor, bu yüzden süpürdükten sonra paspaslayamaz."
   },
   "bind_base_station": {
     "dock_action_failed": "Şarj istasyonu işlemi başarısız ({action})",

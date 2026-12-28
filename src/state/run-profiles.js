@@ -29,6 +29,7 @@ import {
   setWaitMinutes,
   DEFAULT_WAIT_MINUTES,
 } from "./steps-order.js";
+import { canonicalCleanMode } from "../clean-mode.js";
 
 export function applyRunProfilesState(proto) {
   proto._emptyRunProfileDraft = function () {
@@ -376,5 +377,87 @@ export function applyRunProfilesState(proto) {
     this._setDraftSteps([...this.runProfileDraftSteps(), group]);
     this.expandDraftSteps();
     return true;
+  };
+
+  /**
+   * The BRAND's own word for a canonical clean mode, or null if it declares none.
+   *
+   * Core owns the key; the words belong to the adapter, which states them in
+   * `clean_mode_options`. Minting "vacuum" / "mop" here would put one brand's
+   * spelling on a core path and silently diverge from whatever the Rooms view writes
+   * for the same mode — the exact shape of the carpet room stored as "Vacuum and mop"
+   * that the backend's downgrade then failed to match.
+   *
+   * `adapterOptionsFor` rather than `cleanModeOptions`: the latter is scoped to the
+   * room the EDITOR has open and filters mop modes out for a carpet room, so asking it
+   * would make this answer depend on which room happened to be selected.
+   *
+   * @param {string} canonical - "vacuum" | "mop" | "vacuum_mop".
+   * @returns {string|null}
+   */
+  proto._declaredCleanModeValue = function (canonical) {
+    const options = this.adapterOptionsFor?.("clean_mode") ?? [];
+    for (const option of options) {
+      const value = option && typeof option === "object" ? option.value : option;
+      if (value != null && canonicalCleanMode(value) === canonical) return String(value);
+    }
+    return null;
+  };
+
+  /**
+   * Append a vacuum pass and then a mop pass over the SAME rooms, as two groups.
+   *
+   * ISSUE #84 / #72. The dispatch layer has run this since the room-group work:
+   * `_build_steps_phases` overlays each group's own settings, so one room can carry a
+   * different mode in each phase ([QRG-3]). Authoring it, though, meant setting the
+   * rooms to vacuum, capturing, changing them to mop and capturing again — nobody
+   * found that, which is why the same feature was requested twice by two brands.
+   *
+   * WATER AND EDGE ARE DELIBERATELY NOT TOUCHED HERE. A vacuum leg must not mop, but
+   * the rule that enforces it already exists: `_protected_room_config` clears
+   * `water_level` and `edge_mopping` for any non-mop mode, and `_build_steps_phases`
+   * re-protects every group's overlay before dispatch. That predicate's own docstring
+   * records it being the THIRD copy and missed by two separate fixes; a fourth copy in
+   * the card is how the next one gets missed.
+   *
+   * A carpet room's mop leg is likewise downgraded to vacuum at dispatch, so over
+   * carpet this yields two vacuum passes. That is correct and it is silent, which is
+   * why the hint under the chip says so.
+   *
+   * @returns {true|"no_rooms"|"no_mop_mode"} A reason token rather than a bare false:
+   *   the two refusals need different sentences, and "this robot cannot mop" is not
+   *   a user error to be corrected.
+   */
+  proto.captureVacThenMopAsDraftGroups = function () {
+    const rooms = this.getRoomsForActiveMap?.() ?? [];
+    const base = roomsToGroupStep(rooms);
+    if (!base.rooms.length) return "no_rooms";
+
+    const vacuumMode = this._declaredCleanModeValue("vacuum");
+    const mopMode = this._declaredCleanModeValue("mop");
+    if (!vacuumMode || !mopMode) return "no_mop_mode";
+
+    const leg = (clean_mode) => ({
+      type: "room_group",
+      rooms: base.rooms.map((room) => ({ ...room, clean_mode })),
+    });
+
+    this._setDraftSteps([
+      ...this.runProfileDraftSteps(),
+      leg(vacuumMode),
+      leg(mopMode),
+    ]);
+    this.expandDraftSteps();
+    return true;
+  };
+
+  /**
+   * Can this robot be asked to vacuum and then mop? False hides the chip.
+   * @returns {boolean}
+   */
+  proto.canVacThenMop = function () {
+    return Boolean(
+      this._declaredCleanModeValue("vacuum") && this._declaredCleanModeValue("mop")
+    );
   };
 }

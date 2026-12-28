@@ -325,7 +325,9 @@ export const en = {
   "bind_run_profiles.capture_no_rooms": "Enable some rooms first, then add them as a group.",
   "bind_run_profiles.confirm_delete": "Delete run profile \"{name}\"?",
   "bind_run_profiles.enter_name": "Enter a name for the run profile.",
+  "bind_run_profiles.no_mop_mode": "This vacuum doesn't report a mop mode, so it can't mop after vacuuming.",
   "bind_run_profiles.steps_need_group": "A run needs at least one group of rooms to clean.",
+  "bind_run_profiles.steps_preserved": "Kept the saved room sequence. Open Run steps to change what this profile runs.",  // the stored steps had no live-queue spelling, so the overwrite did NOT take the enabled rooms
   "bind_run_profiles.unable_apply": "Unable to apply run profile.",
   "bind_run_profiles.unable_delete": "Unable to delete run profile.",
   "bind_run_profiles.unable_overwrite": "Unable to overwrite run profile.",
@@ -1688,6 +1690,7 @@ export const en = {
   "run_profiles.add_charge_step": "Add a charge step",  // reveals/adds a dock-and-recharge step between room groups
   "run_profiles.add_wait_step": "Add a wait",  // adds a timed dock-and-hold (wait X min) step between room groups
   "run_profiles.capture_group": "Add current rooms as a group",  // snapshot the current Rooms-view setup as the next step
+  "run_profiles.capture_vac_then_mop": "Add vacuum, then mop",  // one click: the same enabled rooms as two groups, a vacuum pass then a mop pass (#84)
   "run_profiles.editor_title_edit": "Edit Saved Profile",
   "run_profiles.editor_title_new": "Create Run Profile",
   "run_profiles.empty": "No saved profiles yet.",
@@ -1712,6 +1715,7 @@ export const en = {
   "run_profiles.step_zone": "Zone",  // zone-step row label in the profile editor, precedes the saved-zone names
   "run_profiles.minutes_unit": "min",  // short unit after a minutes number (wait step)
   "run_profiles.steps_capture_hint": "Set up the rooms you want next in the Rooms view, then add them as a group.",
+  "run_profiles.vac_then_mop_hint": "Vacuum, then mop adds both passes over the enabled rooms. A carpet room is vacuumed twice.",  // the carpet downgrade is correct and silent, so it is stated here
   "run_profiles.steps_hint": "Vacuum, dock to recharge, then keep cleaning — all in one run.",
   "run_profiles.steps_label": "Run steps",  // section label for the ordered room-group + charge-step editor
   "run_profiles.subtitle": "Save this room setup and reapply it later without rebuilding the queue by hand.",

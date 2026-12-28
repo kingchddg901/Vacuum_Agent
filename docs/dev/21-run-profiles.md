@@ -76,10 +76,67 @@ profile.
 *outside* `_reject_unbracketed_break`. Put it inside and the read path inherits it, so a stored
 leading-zone profile stops loading and a legacy profile stops starting.
 
+**One room can appear in more than one group, and that is the whole of "vacuum, then mop."**
+`planning/run_plan.py::_build_steps_phases` overlays each group's own room settings over the
+effective-room view before building its dispatch phase, so the SAME room runs a different mode in
+each — shipped with the queued-room-groups work and pinned by `[QRG-3]`, which is literally
+`[rg(1, vacuum, ×2), rg(1, mop, ×1)]`.
+
+Nothing authored it, which is why the capability was requested twice (#84 Roborock, and a Dreame
+user in the same thread) for something already running. The card now has a **Vacuum, then mop**
+chip: `captureVacThenMopAsDraftGroups` appends the enabled rooms twice, overriding only
+`clean_mode`, taking each leg's word from the adapter's declared `clean_mode_options` rather than
+minting `vacuum`/`mop` into a brand-agnostic path. It is hidden when the brand declares no mop
+mode — `canVacThenMop()` — and an unrecognised spelling fails closed to no chip rather than to a
+guess, because guessing which option means "mop" is how water reaches a floor that did not ask
+for it.
+
+⚠ The chip does **not** clear `water_level` or `edge_mopping` on the vacuum leg, deliberately.
+`_protected_room_config` already does that for any non-mop mode and the overlay is re-protected
+before dispatch; that predicate's own docstring records it being the THIRD copy and missed by two
+separate fixes. A fourth copy card-side is how the next one gets missed. The same rule downgrades
+a carpet room's mop leg to vacuum, so over carpet the chip yields two vacuum passes — correct,
+silent, and therefore stated in the hint under the chip.
+
+The chip is covered **visually** by the `run-profiles-unsupported-break` gallery entry — the only
+case that renders the steps editor — and that entry opts in by name with `canVacThenMop: () => true`.
+The opt-in is not ceremony. The harness stub answers an undeclared accessor with a truthy
+null-object, so before the opt-in existed the chip rendered in that shot *regardless of the
+capability gate*, and would have kept rendering with `canVacThenMop` deleted: a baseline that
+cannot go red for the thing it appears to watch. `makeStubState` now declares the predicate `false`
+and fixtures opt in; see render-harness.md § *A predicate must not fall through to the stub's
+null-object*. Ablated 2026-12-28 — removing the chip from the renderer, and removing the fixture's
+opt-in, each redden exactly that one baseline.
+
 **`overwrite_run_profile` re-snapshots steps from the current queue** rather than blanking them.
 Blanking was the shipped code — itself a fix for a `{**existing}` spread that carried *stale*
 steps forward. The failure it caused: a save whose whole intent was a rename or an
 `expose_as_button` toggle flattened "Downstairs, wait 30 min, then Upstairs" into a single pass.
+
+**…except where the queue has no spelling for what is stored.** A re-snapshot is lossless only
+while the stored sequence is one the queue could have *produced*, and two profile shapes it
+cannot are exactly the ones the queued-room-groups work (issue #72) introduced, pinned in
+`tests/integration/test_queued_room_groups.py`:
+
+| shape | why the queue cannot hold it |
+|---|---|
+| a room in **two** `room_group`s — "vacuum the kitchen, then mop the kitchen" (#84) | the queue is one flat list of enabled rooms, one slot each |
+| two **adjacent** `room_group`s — "clean A, then clean B" | groups are the spans *between* breaks, so a derived list always alternates group/break/group |
+
+`ProfileManager._steps_representable_in_live_queue` is the single question both callers ask, and
+`overwrite_run_profile` keeps the stored steps when the answer is no. Measured before the guard
+existed: a two-group vacuum-then-mop profile came back from an overwrite with `steps == []` and
+`overwritten: True` — silent, and reachable from the card's only Save button.
+
+The result carries **`steps_preserved`** either way. It is reported rather than silent because
+silently keeping steps *is* the `{**existing}` spread this key has already been fixed for twice;
+the difference is that the caller is now told which of the two things happened. Nothing in the
+card reads it yet.
+
+⚠ The third iteration of this key is not licence to assume a fourth is safe. Each of the three
+fixed the one before and introduced the next, and the guard above holds only while
+`_steps_representable_in_live_queue` stays honest about what `get_queue_steps` can emit — if the
+queue ever gains a shape, that predicate is what must learn it, not this call site.
 
 ---
 
@@ -142,6 +199,10 @@ not-started.
 | a room missing from the snapshot gets sensible defaults | it keeps its current settings, and says so in `unsnapshotted_room_ids` |
 | a failed apply leaves the previous selection alone | it does now — because authorisation was moved ahead of the wipe |
 | saving over a profile to rename it leaves its steps alone | only since `overwrite_run_profile` re-snapshotted; blanking flattened multi-phase profiles |
+| re-snapshotting the queue is always lossless | it is lossless only for shapes the queue can produce; a recurring room or two adjacent groups are kept instead, and `steps_preserved` says which happened |
+| "vacuum then mop the same rooms" needs a new engine | the dispatch layer has built it since #72 — `_build_steps_phases` overlays each group's own settings, pinned by [QRG-3]; what was missing was that an overwrite destroyed it |
+| the vac-then-mop chip has to zero the water on the vacuum leg | `_protected_room_config` clears water and edge for any non-mop mode and the overlay is re-protected at dispatch; a card-side copy would be the fourth |
+| a brand with no mop mode gets a disabled chip | it gets no chip — `canVacThenMop()` hides it, and an unreadable mode spelling fails closed the same way |
 | applying a profile only touches which rooms are enabled | it also writes `queue_breaks`, or a plain Start runs the whole thing flat |
 | `queue_source` drives behaviour | nothing in Python reads it |
 | two profiles saved quickly get distinct ids | the id is local time to the second, with no collision check |

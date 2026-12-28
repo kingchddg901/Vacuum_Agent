@@ -58,6 +58,16 @@ Coverage targets
 [PM-19] ISSUE #48: Edge Mopping survives the save -> read round trip.
 [PM-19b] every mop spelling (display label, token, mixed case) keeps it.
 [PM-19c] the carpet-downgrade sibling uses the same predicate.
+[PM-36] ISSUE #84: a vacuum-then-mop profile (one room in TWO groups) survives an
+        overwrite. Measured before the fix: 2 groups -> 0, reporting overwritten: True.
+[PM-37] the #72 shape survives it too -- two ADJACENT groups over distinct rooms, which
+        a recurrence-only predicate would wave through.
+[PM-38] THE NO-COST GUARD: a profile the live queue CAN spell still re-snapshots, and
+        takes the queue's order over the stored one. Without this, PM-36/37 are
+        satisfied by never re-snapshotting, which is the {**existing} stale-steps bug.
+[PM-39] no stored steps -> re-snapshot, because the predicate calls [] representable.
+        That is the clause killing the emptiness guard this code does NOT have.
+[PM-40] the predicate itself, both verdicts, one row per shape.
 """
 
 from __future__ import annotations
@@ -1330,3 +1340,109 @@ def test_pm35_applying_restores_the_saved_path_type(pm):
 
     assert out["applied"] is True
     assert pm._data["maps"][_VAC][_MAP]["rooms"]["1"]["path_type"] == "narrow"
+
+
+# ---------------------------------------------------------------------------
+# overwrite must not flatten a sequence the live queue cannot spell (#84)
+# ---------------------------------------------------------------------------
+
+def _rg(*rooms, **settings):
+    return {"type": "room_group", "rooms": [{"room_id": r, **settings} for r in rooms]}
+
+
+_CHARGE = {"type": "charge_wait", "target_battery_percent": 95}
+
+#: One room, two passes, different modes -- the shape issue #84 asks for and the one
+#: QRG-3 already proves the dispatch layer executes.
+_VAC_THEN_MOP = [_rg(1, clean_mode="vacuum", clean_passes=2),
+                 _rg(1, clean_mode="mop", clean_passes=1)]
+
+
+def _overwrite_over(pm, *, stored, live):
+    """Store `stored` on a profile, present `live` as the current queue, overwrite.
+
+    Returns ``(result, steps now in the store)``. The live queue is stubbed because
+    that is the whole question: a real one can never hold either shape under test.
+    """
+    _seed_enabled_rooms(pm)
+    lib = _seed_run_profile(pm)
+    lib["p1"]["steps"] = stored
+    pm._manager.get_queue_steps.return_value = _queue_steps(steps=live)
+    res = pm.overwrite_run_profile(vacuum_entity_id=_VAC, map_id=_MAP, profile_id="p1")
+    return res, lib["p1"]["steps"]
+
+
+def test_overwrite_keeps_a_vacuum_then_mop_sequence(pm):
+    """[PM-36] The reported defect. Renaming the profile must not silently un-sequence it."""
+    res, steps = _overwrite_over(pm, stored=_VAC_THEN_MOP, live=[_rg(1)])
+
+    assert res["overwritten"] is True
+    assert res["steps_preserved"] is True, (
+        "the overwrite re-snapshotted from a queue that cannot hold the same room twice"
+    )
+    assert len(steps) == 2, f"the two passes were flattened into {len(steps)}"
+    assert [s["rooms"][0]["clean_mode"] for s in steps] == ["vacuum", "mop"], (
+        "the ids survived but the per-group settings did not -- asserting group COUNT "
+        "alone would pass against a flatten that happened to leave one group"
+    )
+
+
+def test_overwrite_keeps_two_adjacent_groups(pm):
+    """[PM-37] The #72 shape, and the one a recurrence-only predicate misses.
+
+    No room repeats here, so a check that only looked for a duplicate id would call
+    this representable and flatten "clean A, then clean B" back into one pass.
+    """
+    res, steps = _overwrite_over(pm, stored=[_rg(1), _rg(2)], live=[_rg(1)])
+
+    assert res["steps_preserved"] is True
+    assert [[r["room_id"] for r in s["rooms"]] for s in steps] == [[1], [2]]
+
+
+def test_overwrite_still_resnapshots_a_representable_profile(pm):
+    """[PM-38] THE NO-COST GUARD, and the reason this fix is not the old bug returning.
+
+    A stored sequence the queue CAN spell must still be replaced by the queue's, or
+    overwrite stops meaning "this profile now is the current run" and the stale-steps
+    defect the blanking was written for comes straight back. The live queue is given
+    the SAME shape in a different ORDER, so preserving is visible rather than merely
+    indistinguishable.
+    """
+    stored = [_rg(1), _CHARGE, _rg(2)]
+    live = [_rg(2), _CHARGE, _rg(1)]
+
+    res, steps = _overwrite_over(pm, stored=stored, live=live)
+
+    assert res["steps_preserved"] is False
+    assert [[r["room_id"] for r in s["rooms"]] for s in steps if s["type"] == "room_group"] == [[2], [1]], (
+        "the overwrite kept the stored order -- preservation is firing on a profile "
+        "the queue can represent perfectly well"
+    )
+
+
+def test_overwrite_with_no_stored_steps_resnapshots(pm):
+    """[PM-39] An empty stored list is representable, so it takes the re-snapshot branch
+    with no emptiness check in front of it. This is the clause that makes such a check
+    dead code, so it is tested here rather than written there."""
+    assert ProfileManager._steps_representable_in_live_queue([]) is True
+
+    res, steps = _overwrite_over(pm, stored=[], live=[_rg(1)])
+
+    assert res["steps_preserved"] is False
+    assert steps == [], "a flat live queue stores no steps; run_profile_steps back-fills"
+
+
+@pytest.mark.parametrize(
+    "shape, representable, why",
+    [
+        ([], True, "nothing stored"),
+        ([_rg(1, 2, 3)], True, "one group is the ordinary flat queue"),
+        ([_rg(1), _CHARGE, _rg(2)], True, "group/break/group is exactly what the queue derives"),
+        ([_rg(1), _rg(2)], False, "adjacent groups: the queue always interleaves a break"),
+        ([_rg(1), _CHARGE, _rg(1)], False, "room 1 twice, bracketed -- still one slot per room"),
+        ([_rg(1, 1)], False, "room 1 twice inside one group"),
+    ],
+)
+def test_live_queue_representability_predicate(shape, representable, why):
+    """[PM-40] The predicate, one row per shape, both verdicts present."""
+    assert ProfileManager._steps_representable_in_live_queue(shape) is representable, why

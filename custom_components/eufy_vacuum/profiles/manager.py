@@ -1059,6 +1059,55 @@ class ProfileManager:
         store = self._data["run_profiles"][vacuum_entity_id][str(map_id)]
         return store if isinstance(store, dict) else {}
 
+    @staticmethod
+    def _steps_representable_in_live_queue(steps: Any) -> bool:
+        """Could ``get_queue_steps`` ever PRODUCE this steps list?
+
+        The live queue is one flat ordered list of enabled rooms with breaks
+        interleaved between positions (``core/manager.py`` anchor RNC6DK2S: a break
+        with ``after_index`` K sits after the K-th room, and ``set_queue_breaks``
+        clamps K into ``[1, room_count-1]`` of that list). Two stored shapes therefore
+        have no live-queue spelling at all:
+
+        1. **A room in more than one room_group.** The queue holds exactly one slot per
+           enabled room. "Vacuum the kitchen, then mop the kitchen" is a profile-steps
+           shape only -- the sequential cleaning mode of issue #84, which no brand
+           Vacuum Agent speaks exposes as a device mode.
+        2. **Two adjacent room_groups.** Groups are the spans BETWEEN breaks, so a
+           derived list always alternates group/break/group. "Clean A, then clean B"
+           with nothing in between is authored by the card and never derived -- the
+           issue #72 shape pinned by [QRG-1].
+
+        Returning True is the claim *re-snapshotting this profile is lossless*. Only
+        ``overwrite_run_profile`` asks, and it asks because that claim was false for
+        both shapes above: measured, a two-group vacuum-then-mop profile came back
+        from an overwrite with ``steps == []`` and ``overwritten: True``.
+        """
+        seen: set[int] = set()
+        prev_was_group = False
+        for step in steps if isinstance(steps, list) else []:
+            if not isinstance(step, dict):
+                continue
+            if str(step.get("type") or "") != "room_group":
+                prev_was_group = False
+                continue
+            if prev_was_group:
+                return False
+            prev_was_group = True
+            rooms = step.get("rooms")
+            if not isinstance(rooms, list):
+                continue
+            for entry in rooms:
+                room_id = _safe_int(
+                    entry.get("room_id") if isinstance(entry, dict) else entry, -1
+                )
+                if room_id <= 0:
+                    continue
+                if room_id in seen:
+                    return False
+                seen.add(room_id)
+        return True
+
     def _snapshot_room_for_run_profile(self, room: dict[str, Any]) -> dict[str, Any]:
         """Return the persisted room fields relevant to a saved run profile."""
         snapshot = {
@@ -1658,14 +1707,33 @@ class ProfileManager:
         summary = self._run_profile_summary(enabled_rooms)
         # Same snapshot save_run_profile takes -- see the "steps" key below for why an
         # overwrite re-snapshots rather than blanking.
-        _overwrite_queue = self._manager.get_queue_steps(
-            vacuum_entity_id=vacuum_entity_id, map_id=str(map_id)
-        )
-        _overwrite_steps = (
-            (_overwrite_queue.get("steps") or [])
-            if _overwrite_queue.get("has_breaks")
-            else []
-        )
+        #
+        # ...EXCEPT when the live queue cannot spell what is already stored. A
+        # re-snapshot is lossless only while the stored sequence is one the queue could
+        # have produced; _steps_representable_in_live_queue names the two shapes it
+        # cannot (a room in two groups, two adjacent groups), and for those the
+        # re-snapshot destroys the sequence outright. Preserve instead, and SAY SO in
+        # the result -- silently keeping stale steps is the {**existing} spread this
+        # whole key has already been fixed for twice, so the caller is told which of
+        # the two things happened rather than left to guess.
+        _stored_steps = existing.get("steps")
+        _stored_steps = _stored_steps if isinstance(_stored_steps, list) else []
+        _steps_preserved = not self._steps_representable_in_live_queue(_stored_steps)
+        if _steps_preserved:
+            # `rooms` below still takes the current enabled set. That field is only the
+            # legacy back-fill source -- run_profile_steps prefers a non-empty steps
+            # list and _enrich_saved_run_profile re-derives every room figure from the
+            # effective steps -- so it cannot override the sequence we just kept.
+            _overwrite_steps = _stored_steps
+        else:
+            _overwrite_queue = self._manager.get_queue_steps(
+                vacuum_entity_id=vacuum_entity_id, map_id=str(map_id)
+            )
+            _overwrite_steps = (
+                (_overwrite_queue.get("steps") or [])
+                if _overwrite_queue.get("has_breaks")
+                else []
+            )
         updated_profile = {
             **existing,
             "id": profile_id,
@@ -1715,6 +1783,11 @@ class ProfileManager:
             "map_id": str(map_id),
             "overwritten": True,
             "profile_id": profile_id,
+            # True => the stored sequence had no live-queue spelling and was KEPT, so
+            # the room set the user just selected did not become this profile's run.
+            # Always present, both ways: a key that appears only on the interesting
+            # branch makes "absent" and "False" indistinguishable to the card.
+            "steps_preserved": _steps_preserved,
             "profile": self._enrich_saved_run_profile(profile_id, updated_profile),
         }
 

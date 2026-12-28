@@ -165,7 +165,9 @@
     "break_needs_group": "Adicione primeiro um grupo de divisões — uma carga ou espera precisa de um grupo antes e depois.",
     "capture_no_rooms": "Ative primeiro algumas divisões e depois adicione-as como grupo.",
     "steps_need_group": "Uma execução precisa de pelo menos um grupo de divisões para limpar.",
-    "unable_run": "Não foi possível executar o perfil de execução."
+    "unable_run": "Não foi possível executar o perfil de execução.",
+    "steps_preserved": "A sequência de divisões guardada foi mantida. Abra os Passos da execução para alterar o que este perfil executa.",
+    "no_mop_mode": "Este aspirador não indica um modo de esfregar, por isso não pode esfregar depois de aspirar."
   },
   "bind_setup": {
     "failed_add_vacuum": "Falha ao adicionar o aspirador: {error}",
@@ -1560,7 +1562,9 @@
     "steps_capture_hint": "Prepare as divisões que quer a seguir na vista de Divisões e depois adicione-as como grupo.",
     "steps_hint": "Aspirar, voltar à base para recarregar e continuar a limpar — tudo numa só execução.",
     "steps_label": "Passos da execução",
-    "step_zone": "Zona"
+    "step_zone": "Zona",
+    "capture_vac_then_mop": "Adicionar aspirar e depois esfregar",
+    "vac_then_mop_hint": "Aspirar e depois esfregar adiciona as duas passagens nas divisões ativadas. Uma divisão com alcatifa é aspirada duas vezes."
   },
   "setup": {
     "add": "Adicionar",

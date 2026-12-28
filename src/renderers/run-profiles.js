@@ -320,6 +320,11 @@ export function applyRunProfilesRenderers(proto) {
         </li>`;
     }).join("");
 
+    // Hidden, not disabled, when the brand declares no mop mode: there is no second
+    // leg to build, and a chip that can only refuse is worse than no chip. A
+    // vacuum-only robot is a real configuration, not an error state.
+    const vacThenMop = Boolean(state.canVacThenMop?.());
+
     return `
       <div class="evcc-run-profiles-steps">
         <span class="evcc-run-profiles-label">${this.t("run_profiles.steps_label")}</span>
@@ -331,8 +336,12 @@ export function applyRunProfilesRenderers(proto) {
           >${this.t("run_profiles.add_wait_step")}</button>
           <button type="button" class="evcc-chip" data-action="capture-run-profile-group"
           >${this.t("run_profiles.capture_group")}</button>
+          ${vacThenMop ? `<button type="button" class="evcc-chip" data-action="capture-run-profile-vac-then-mop"
+          >${this.t("run_profiles.capture_vac_then_mop")}</button>` : ""}
         </div>
-        <div class="evcc-run-profiles-steps-hint">${this.t("run_profiles.steps_capture_hint")}</div>
+        <div class="evcc-run-profiles-steps-hint">${this.t("run_profiles.steps_capture_hint")}${
+          vacThenMop ? ` ${this.t("run_profiles.vac_then_mop_hint")}` : ""
+        }</div>
       </div>
     `;
   };

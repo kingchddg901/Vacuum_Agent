@@ -2482,7 +2482,9 @@
     "steps_hint": "Odkurz, zadokuj się, aby się naładować, a następnie sprzątaj dalej — wszystko w jednym przebiegu.",
     "steps_label": "Kroki uruchomienia",
     "subtitle": "Zapisz tę konfigurację pokoi i zastosuj ją ponownie później, bez ręcznego odtwarzania kolejki.",
-    "title": "Profile uruchamiania"
+    "title": "Profile uruchamiania",
+    "capture_vac_then_mop": "Dodaj odkurzanie, potem mopowanie",
+    "vac_then_mop_hint": "Odkurzanie, potem mopowanie dodaje oba przejścia dla włączonych pokoi. Pokój z dywanem jest odkurzany dwa razy."
   },
   "room_editor": {
     "access": "Dostęp",
@@ -2844,7 +2846,9 @@
     "unable_delete": "Nie można usunąć profilu uruchomienia.",
     "unable_overwrite": "Nie można nadpisać profilu uruchomienia.",
     "unable_run": "Nie można uruchomić profilu uruchomienia.",
-    "unable_save": "Nie można zapisać profilu uruchomienia."
+    "unable_save": "Nie można zapisać profilu uruchomienia.",
+    "steps_preserved": "Zachowano zapisaną kolejność pokoi. Otwórz Kroki uruchomienia, aby zmienić, co uruchamia ten profil.",
+    "no_mop_mode": "Ten odkurzacz nie zgłasza trybu mopowania, więc nie może mopować po odkurzaniu."
   },
   "bind_base_station": {
     "dock_action_failed": "Akcja stacji dokującej nie powiodła się ({action})",

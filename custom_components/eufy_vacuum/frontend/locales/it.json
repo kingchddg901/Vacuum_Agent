@@ -164,7 +164,9 @@
     "break_needs_group": "Aggiungi prima un gruppo di stanze — una ricarica o un'attesa ne richiede uno prima e uno dopo.",
     "capture_no_rooms": "Attiva prima alcune stanze, poi aggiungile come gruppo.",
     "steps_need_group": "Un'esecuzione richiede almeno un gruppo di stanze da pulire.",
-    "unable_run": "Impossibile eseguire il profilo di esecuzione."
+    "unable_run": "Impossibile eseguire il profilo di esecuzione.",
+    "steps_preserved": "La sequenza di stanze salvata è stata mantenuta. Apri i Passaggi dell'esecuzione per cambiare cosa esegue questo profilo.",
+    "no_mop_mode": "Questo aspirapolvere non dichiara una modalità lavaggio, quindi non può lavare dopo aver aspirato."
   },
   "bind_setup": {
     "failed_add_vacuum": "Aggiunta dell'aspirapolvere non riuscita: {error}",
@@ -1548,7 +1550,9 @@
     "steps_capture_hint": "Imposta le stanze che vuoi pulire dopo nella vista Stanze, poi aggiungile come gruppo.",
     "steps_hint": "Aspira, torna alla base per ricaricare, poi continua a pulire — tutto in un'unica esecuzione.",
     "steps_label": "Passaggi dell'esecuzione",
-    "step_zone": "Zona"
+    "step_zone": "Zona",
+    "capture_vac_then_mop": "Aggiungi aspirazione, poi lavaggio",
+    "vac_then_mop_hint": "Aspirazione, poi lavaggio aggiunge entrambi i passaggi sulle stanze attive. Una stanza con moquette viene aspirata due volte."
   },
   "setup": {
     "add": "Aggiungi",

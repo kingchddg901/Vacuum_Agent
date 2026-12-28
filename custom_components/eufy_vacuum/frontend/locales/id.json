@@ -2479,7 +2479,9 @@
     "steps_hint": "Sedot debu, kembali ke dok untuk mengisi daya, lalu terus membersihkan — semuanya dalam satu proses.",
     "steps_label": "Langkah Jalankan",
     "subtitle": "Simpan pengaturan ruangan ini dan terapkan kembali nanti tanpa membangun ulang antrean secara manual.",
-    "title": "Profil Jalankan"
+    "title": "Profil Jalankan",
+    "capture_vac_then_mop": "Tambahkan Sedot Debu, lalu Pel",
+    "vac_then_mop_hint": "Sedot Debu, lalu Pel menambahkan kedua lintasan pada ruangan yang aktif. Ruangan berkarpet disedot dua kali."
   },
   "room_editor": {
     "access": "Akses",
@@ -2841,7 +2843,9 @@
     "unable_delete": "Tidak dapat menghapus profil jalankan.",
     "unable_overwrite": "Tidak dapat menimpa profil jalankan.",
     "unable_run": "Tidak dapat menjalankan profil jalankan.",
-    "unable_save": "Tidak dapat menyimpan profil jalankan."
+    "unable_save": "Tidak dapat menyimpan profil jalankan.",
+    "steps_preserved": "Urutan ruangan yang tersimpan dipertahankan. Buka Langkah Jalankan untuk mengubah apa yang dijalankan profil ini.",
+    "no_mop_mode": "Robot ini tidak melaporkan mode pel, jadi tidak bisa mengepel setelah menyedot debu."
   },
   "bind_base_station": {
     "dock_action_failed": "Tindakan dok gagal ({action})",

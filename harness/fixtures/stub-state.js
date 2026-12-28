@@ -161,6 +161,26 @@ export function makeStubState({ overrides = {}, record = null, real = null } = {
     // it, and the production accessor returns false when there is none, so nothing is
     // claimed to be "at default" and every chip renders and stays covered.
     isBrandDefaultSetting: () => false,
+
+    // SAME TRAP, SECOND INSTANCE -- and the note above is the only reason it was looked
+    // for. `canVacThenMop` gates the "Add vacuum, then mop" chip in the run-profile
+    // steps editor: production answers FALSE when the adapter declares no mop mode, so
+    // a robot that cannot mop is never offered the chip.
+    //
+    // Absorbed, it read TRUE in every fixture -- measured 2026-12-28 in the
+    // run-profiles entry, in rooms-active, and in the BARE stub that drives
+    // tab-rooms.png -- which is wrong in both directions at once. The chip appeared in
+    // shots whose fixture never asked for it; and, worse, it would go on appearing
+    // with the accessor DELETED, so no baseline could ever notice the capability gate
+    // going away. A shot that renders a chip unconditionally is not covering the chip.
+    //
+    // False is the honest stub answer for the same reason as above: a flat fixture room
+    // has no brand declaration behind it, so nothing declares a mop mode, and the
+    // production accessor returns false when nothing does.
+    //
+    // The run-profiles gallery entry opts IN explicitly (`canVacThenMop: () => true`)
+    // so the chip has exactly one shot that covers it on purpose.
+    canVacThenMop: () => false,
   };
 
   const base = { ...essentials, ...overrides };
