@@ -69,7 +69,7 @@ import { applyMapActions }          from "../actions/map.js";
 import { applyRoomsActions }        from "../actions/rooms.js";
 import { applyLearningActions }     from "../actions/learning.js";
 
-/* anchor: CNMAPBRL  the trimmed map-host barrels; closure-gated */
+/* anchor: CNPS4TNG  the trimmed map-host barrels; closure-gated */
 
 export class MapHostRenderers extends VacuumCardRenderersShell {}
 applySharedRenderers(MapHostRenderers.prototype);
