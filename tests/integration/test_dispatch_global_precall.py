@@ -1532,88 +1532,135 @@ async def test_rgs16_the_request_dies_with_the_job(hass, manager):
     await hass.async_block_till_done()
 
 
-async def test_rgs17_the_projection_takes_the_same_branch_as_the_real_plan(hass, manager):
-    """[RGS-17] THE ANCHOR for the replica in run_plan.project_run_phases.
+async def test_rgs17_the_projection_delegates_and_never_consumes_the_stash(hass, manager):
+    """[RGS-17] The outline is the PLAN's own answer, and asking for it must cost nothing.
 
-    That method re-spells the steps-vs-dispatch branch from _build_effective_start_plan
-    (including its forced strict_order=True for a stepped run) rather than extracting it,
-    because the real one owns the stash CONSUME and a snapshot must only PEEK. Two copies
-    of a decision drift silently, so this pins which builder each input reaches and with
-    what strict value -- the part a future edit to either copy would break.
+    THE SAFETY PROPERTY IS THE SECOND HALF. `_build_effective_start_plan` can CONSUME a run
+    profile's stashed steps; it defaults to `consume_pending_steps=False` precisely so a
+    preflight cannot eat them before the dispatch builds its plan. The snapshot calls this
+    on every card refresh, so passing True here would make a card refresh silently swallow
+    a profile's steps and flatten the next run.
 
-    The builders themselves are covered by the phase suites; what is NOT otherwise covered
-    is that the projection chooses between them the same way.
+    The first version of this method re-spelled the steps-vs-dispatch branch instead of
+    delegating, and read `managed_rooms` -- which omits that `effective_rooms` disables
+    BLOCKED rooms and renumbers order densely, so the phase count and the index->room
+    mapping could both differ from the run. Overrides are keyed by index. Hence delegation.
     """
-    calls: list[tuple[str, bool]] = []
+    seen: list[dict] = []
 
-    def _fake_dispatch_phases(**kw):
-        calls.append(("dispatch", bool(kw.get("strict_order"))))
-        return [{"resolved_rooms": [{"name": "Kitchen"}]}]
-
-    def _fake_steps_phases(**kw):
-        calls.append(("steps", bool(kw.get("strict_order"))))
-        return [{"resolved_rooms": [{"name": "Kitchen"}]},
-                {"resolved_rooms": [{"name": "Hallway"}]}]
+    def _fake_plan(**kw):
+        seen.append(dict(kw))
+        return {"phases": [
+            {"resolved_rooms": [{"name": "Kitchen"}]},
+            {"resolved_rooms": [{"name": "Hallway"}, {"room_id": 7}]},
+        ]}
 
     rp = manager.run_plan
-    monkey = {
-        "_build_dispatch_phases": rp._build_dispatch_phases,
-        "_build_steps_phases": rp._build_steps_phases,
-        "_normalized": manager._normalized_managed_rooms_with_automation,
-        "get_queue_steps": manager.get_queue_steps,
-    }
-    rooms = {"1": {"room_id": 1, "name": "Kitchen", "enabled": True, "order": 1}}
+    orig = rp._build_effective_start_plan
     try:
-        rp._build_dispatch_phases = _fake_dispatch_phases
-        rp._build_steps_phases = _fake_steps_phases
-        manager._normalized_managed_rooms_with_automation = lambda **kw: dict(rooms)
-
-        # 1. NO stops -> the dispatch builder, carrying the caller's strict value through.
-        manager.get_queue_steps = lambda **kw: {"steps": []}
-        for strict in (False, True):
-            calls.clear()
-            out = rp.project_run_phases(
-                vacuum_entity_id=_DVAC, map_id="1", strict_order=strict)
-            assert calls == [("dispatch", strict)], calls
-            assert [p["index"] for p in out] == [0]
-            assert out[0]["label"] == "Kitchen", "the label comes from the phase's own rooms"
-
-        # 2. WITH stops -> the steps builder, and strict is FORCED regardless of the
-        #    caller: a stepped run is a deliberate sequence, so the card's toggle cannot
-        #    reshape it. Getting this wrong would show a different stage count than the run.
-        # The fixture is DERIVED from the real vocabulary, not invented: the first draft
-        # used {"type": "room"} / {"type": "break"}, neither of which exists, so
-        # plan_is_sequenced answered False and the stepped branch was never reached -- the
-        # test passed through the wrong arm and the failure is what caught it.
-        from custom_components.eufy_vacuum.step_types import (
-            CLEANING_PHASE_TYPE, STEPPED_STEP_TYPES,
-        )
-        _break = sorted(STEPPED_STEP_TYPES)[0]
-        manager.get_queue_steps = lambda **kw: {
-            "steps": [{"type": CLEANING_PHASE_TYPE, "room_ids": [1]},
-                      {"type": _break},
-                      {"type": CLEANING_PHASE_TYPE, "room_ids": [2]}]
-        }
-        for strict in (False, True):
-            calls.clear()
-            out = rp.project_run_phases(
-                vacuum_entity_id=_DVAC, map_id="1", strict_order=strict)
-            assert calls == [("steps", True)], (strict, calls)
-            assert [p["index"] for p in out] == [0, 1]
+        rp._build_effective_start_plan = _fake_plan
+        out = rp.project_run_phases(vacuum_entity_id=_DVAC, map_id="1", strict_order=True)
     finally:
-        rp._build_dispatch_phases = monkey["_build_dispatch_phases"]
-        rp._build_steps_phases = monkey["_build_steps_phases"]
-        manager._normalized_managed_rooms_with_automation = monkey["_normalized"]
-        manager.get_queue_steps = monkey["get_queue_steps"]
+        rp._build_effective_start_plan = orig
+
+    assert len(seen) == 1, "the outline must come from ONE plan call"
+    assert seen[0].get("strict_order") is True, "the caller's strict value was not forwarded"
+    assert not seen[0].get("consume_pending_steps"), (
+        "the projection asked the plan to CONSUME the stash -- a card refresh would eat a "
+        "run profile's steps"
+    )
+    # Asserted field by field, not by exact dict equality: the outline has gained keys once
+    # already (phase_type/configurable) and a whole-shape assertion fails on every addition
+    # for a reason that has nothing to do with what this test is about.
+    assert [(p["index"], p["label"]) for p in out] == [(0, "Kitchen"), (1, "Hallway, 7")], (
+        "the label is built from each phase's own resolved rooms, falling back to the id"
+    )
 
 
-async def test_rgs18_an_empty_queue_projects_no_phases(hass, manager):
-    """[RGS-18] No rooms queued is not "one phase", it is nothing to configure. Returning a
-    phantom phase here would render a stage block for a run that cannot start."""
+async def test_rgs18_the_outline_keeps_non_cleaning_phases_but_marks_them(hass, manager):
+    """[RGS-18] A charge-wait stage keeps its INDEX and loses its block.
+
+    Global settings never reach a charge_wait / wait / zone phase -- it goes through
+    _run_charge_wait_phase, not _dispatch_active_phase -- so offering a settings block for
+    one would collect a choice nothing applies. But the job's current_phase_index COUNTS
+    it, so dropping it from the outline would slide every later stage one place left and
+    land every override on the wrong phase. It stays, flagged `configurable: False`, and
+    the card renders nothing for it.
+
+    Also pins what an EMPTY queue really does. An earlier guard here returned [] for no
+    rooms; the real plan returns ONE phase with no rooms, which the card already renders
+    nothing for (it needs more than one stage). Asserting the invented answer hid the real
+    one.
+    """
+    from custom_components.eufy_vacuum.step_types import CLEANING_PHASE_TYPE
+
+    rp = manager.run_plan
+    orig = rp._build_effective_start_plan
+    try:
+        rp._build_effective_start_plan = lambda **kw: {"phases": [
+            {"phase_type": CLEANING_PHASE_TYPE, "resolved_rooms": [{"name": "Kitchen"}]},
+            {"phase_type": "charge_wait", "resolved_rooms": []},
+            {"phase_type": CLEANING_PHASE_TYPE, "resolved_rooms": [{"name": "Hallway"}]},
+        ]}
+        out = rp.project_run_phases(vacuum_entity_id=_DVAC, map_id="1")
+    finally:
+        rp._build_effective_start_plan = orig
+
+    assert [p["index"] for p in out] == [0, 1, 2], "an index was renumbered around the wait"
+    assert [p["configurable"] for p in out] == [True, False, True]
+    assert out[2]["label"] == "Hallway", "the stage after the wait kept its own rooms"
+
+
+async def test_rgs18b_an_empty_queue_yields_one_unconfigurable_looking_stage(hass, manager):
+    """[RGS-18] The real shape for nothing queued: one phase, no rooms, empty label. The
+    card needs MORE THAN ONE stage to render blocks, so this shows nothing either way."""
     orig = manager._normalized_managed_rooms_with_automation
     try:
         manager._normalized_managed_rooms_with_automation = lambda **kw: {}
-        assert manager.run_plan.project_run_phases(
-            vacuum_entity_id=_DVAC, map_id="1", strict_order=True) == []
+        out = manager.run_plan.project_run_phases(
+            vacuum_entity_id=_DVAC, map_id="1", strict_order=True)
     finally:
         manager._normalized_managed_rooms_with_automation = orig
+
+    assert len(out) <= 1, out
+    if out:
+        assert out[0]["label"] == "", "a phantom room name appeared for an empty queue"
+
+
+async def test_rgs19_the_snapshot_reports_each_axis_current_value_as_a_canonical_token(hass, manager):
+    """[RGS-19] `current` is what the card seeds its pickers from, so it has to speak the
+    same language as `options`.
+
+    THE REVERSE MAP IS THE LOAD-BEARING PART AND IT FAILS SILENTLY. The entity reports the
+    WIRE word -- `select.robin_cleaning_mode` says "mopping_after_sweeping" -- while every
+    option here is a canonical token ("vacuum_then_mop"). Hand the wire word to the card and
+    it matches no option, the picker quietly falls back, and the panel shows a different
+    value than the device holds: precisely the "sends something you were not shown" that
+    seeding from `current` exists to prevent.
+    """
+    _register_global_settings(hass)
+    _global_entities(hass, gate="off", mode="mopping_after_sweeping", suction="turbo",
+                     route="quick", wetness="27")
+
+    spec = manager.get_dashboard_snapshot(vacuum_entity_id=_DVAC, map_id="1")["global_settings"]
+    cur = {p["key"]: p["current"] for p in spec}
+
+    assert cur["mode"] == "vacuum_then_mop", "the wire word reached the card unmapped"
+    assert cur["suction"] == "turbo", "an axis with no value_map passes through"
+    assert cur["route"] == "quick"
+    # Every reported value must be selectable, or the picker cannot show it.
+    for p in spec:
+        if p["current"] is not None:
+            assert p["current"] in {o["value"] for o in p["options"]}, p["key"]
+
+
+@pytest.mark.parametrize("state", ["unavailable", "unknown", "", "something_undeclared"])
+async def test_rgs19b_an_unreadable_axis_reports_no_current(hass, manager, state):
+    """[RGS-19] None, not a guess. An unreadable or undeclared value must NOT become a
+    `current` the card would display as the device's -- the card then falls back to the
+    declared default, which is the honest answer for "we cannot tell"."""
+    _register_global_settings(hass)
+    _global_entities(hass, gate="off", suction=state)
+
+    spec = manager.get_dashboard_snapshot(vacuum_entity_id=_DVAC, map_id="1")["global_settings"]
+    assert {p["key"]: p["current"] for p in spec}["suction"] is None

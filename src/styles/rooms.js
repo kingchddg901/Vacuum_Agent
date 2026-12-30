@@ -203,6 +203,28 @@ export const roomStyles = `
   /* The selects wrap rather than riding one nowrap line: four axes at a 360px width with
      a large accessibility font is the shape that overflows, and this block sits in the
      same tab the incomplete-run banner spec measures. */
+  /* LET THE SELECT SIZE TO ITS WIDEST WORD. .evcc-zone-setting-select caps itself at
+     max-width 60% (styles/map.js), which is right where it was written -- inside the
+     zone TOOLTIP, a narrow floating box where a wide control would push the tooltip off
+     the map. This panel is not that box, and it inherited the cap by sharing the class.
+
+     The cap, not the content, was setting the width: shortening the longest English word
+     from "Vacuum, then mop" to "Vac - Mop" moved the control 103px -> 100px. Three pixels.
+     So the clipped text was never a naming problem, and re-wording it would have fixed
+     exactly one of the eighteen packs -- German reads "Saugen, dann Wischen" and lost its
+     dropdown ARROW to the same cap, which is worse than what English showed.
+
+     100%, not none: every measured case clears it either way (Mode select en 103->134,
+     de 122->159, de at 360px 146->200, panel height unchanged at all four), and the only
+     thing 100% refuses is a control escaping its own row -- which is the one outcome no
+     locale should be able to buy, and the packs are not a closed set.
+
+     Scoped to this panel on purpose. Unscoped, it would widen the zone tooltip's selects
+     too, which is the layout the 60% was protecting. */
+  .evcc-global-settings .evcc-zone-setting-select {
+    max-width: 100%;
+  }
+
   .evcc-global-settings-rows {
     margin-top: 6px;
     display: flex;

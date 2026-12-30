@@ -49,6 +49,11 @@ const GALLERY_IDS = [
   "floor-materials",
   "rooms-active",
   "rooms-cyrillic",
+  // "This run's settings" -- the global Custom panel (2026-12-30). Added WITH its
+  // fixture, not after it: the panel had already shipped across three commits with no
+  // shot anywhere that could render it, so every repin since had been pinning a card
+  // section that was absent from the image. See the fixture's own note.
+  "rooms-global-settings",
   // Added with the OpenDyslexic gallery case (dd2ec11, 2026-08-04) and never
   // listed here, so the drift guard has been red ever since — unseen, because
   // nothing was pushed and CI never ran it. Its baseline is generated AFTER the

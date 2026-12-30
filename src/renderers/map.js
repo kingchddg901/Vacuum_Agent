@@ -974,7 +974,11 @@ export function applyMapRenderers(proto) {
     return (Array.isArray(spec) ? spec : []).map((p) => {
       const opts = Array.isArray(p?.options) ? p.options : [];
       if (!p?.key || !opts.length) return "";
-      const cur = read(p.key, p.default);
+      // `current` (the device's value right now) before `default`: the picker must show
+      // what will actually be sent. The zone spec carries no `current`, so this is a no-op
+      // there -- one expression, both panels.
+      const seed = (p.current != null && p.current !== "") ? p.current : p.default;
+      const cur = read(p.key, seed);
       const mapped = ZONE_SETTING_FIELDS[String(p.key)];
       // t()/tVocab() are inserted RAW (both escape; the adapter's own label reaches the
       // caption through esc() on the unmapped path only).

@@ -56,6 +56,7 @@ from ..adapters.registry import (
 )
 from ..step_types import (
     CLEANING_PHASE_TYPE,
+    CLEANING_PHASE_TYPES,
     DOCK_POLLED_PHASE_TYPES,
     plan_is_sequenced,
 )
@@ -920,71 +921,37 @@ class RunPlanManager:
         map_id: str,
         strict_order: bool = False,
     ) -> list[dict[str, Any]]:
-        """An OUTLINE of the phases this run would have: ``[{index, label}]``.
+        """The phases this run WOULD have, as an outline for the card: ``[{index, label}]``.
 
-        For the card's per-stage override blocks. THE CARD CANNOT DERIVE THIS: phases are
-        engine- and option-dependent -- a path-optimising brand emits one per ROOM under
-        strict order while an atomic engine emits exactly one and ignores the flag, and a
-        stepped queue's breaks make their own -- so a card-side derivation would disagree
-        with the dispatch and an override would land on the wrong phase.
+        THE CARD CANNOT DERIVE THIS. Phases are engine- and option-dependent -- a
+        path-optimising brand emits one per ROOM under strict order while an atomic engine
+        emits exactly one and ignores the flag, and a stepped queue's breaks make their own
+        -- so a card-side derivation would disagree with the dispatch and an override would
+        land on the wrong phase.
 
-        PURE, AND THAT IS LOAD-BEARING. ``_build_dispatch_phases`` and
-        ``_build_steps_phases`` have no side effects; the stash POP lives in
-        ``_build_effective_start_plan`` around them, and the live queue's own steps are
-        DERIVED (``get_queue_steps``), which is why "a preflight PEEK and the real dispatch
-        agree". NEVER call ``_build_effective_start_plan`` from a snapshot: it consumes the
-        stash, so a card refresh would eat a profile's steps before the dispatch saw them.
+        DELEGATES TO THE REAL PLAN, and that is the whole point of this being three lines.
+        ``_build_effective_start_plan`` defaults to ``consume_pending_steps=False``: that IS
+        the preflight contract (``get_start_status`` and the path-block report both use it,
+        "so a preflight can't eat the stash before the dispatch builds its plan"). So the
+        outline is the dispatch's own answer, not a prediction of it.
 
-        ⚠ REPLICA of the steps-vs-dispatch branch in ``_build_effective_start_plan``,
-        including its forced ``strict_order=True`` for a stepped run. Reconciled here
-        rather than extracted because that function owns the consume and this must only
-        peek. ANCHORED: ``[RGS-17]`` runs this against the builders themselves for both
-        shapes, so the copies cannot drift in silence.
+        ⚠ IT REPLACED A REPLICA, and the replica was wrong in a way its own docstring denied.
+        The first version re-spelled the steps-vs-dispatch branch and read ``managed_rooms``,
+        claiming the phase COUNT was exact and only a label could drift. It is not:
+        ``effective_rooms`` DISABLES blocked rooms (``{**room_data, "enabled": False}``) and
+        then renumbers ``order`` densely over the selection, so a blocked room changes the
+        count and the index->room mapping both -- and overrides are keyed by index. Do not
+        reintroduce a hand-spelled branch here; the only correct source is the plan.
 
-        ⚠ Reads ``managed_rooms`` where the real plan reads ``effective_rooms``. The
-        modifier-rule pass between them changes room SETTINGS and can renumber order, but
-        not membership -- so the COUNT is exact and a label can differ in order under an
-        active reorder rule. An outline, and named as one.
+        Returns [] when the plan yields no phases (nothing queued).
         """
-        managed_rooms = self._manager._normalized_managed_rooms_with_automation(
+        plan = self._build_effective_start_plan(
             vacuum_entity_id=vacuum_entity_id,
             map_id=str(map_id),
+            strict_order=bool(strict_order),
         )
-        queue_state = build_queue_from_managed_rooms(
-            vacuum_entity_id=vacuum_entity_id,
-            map_id=str(map_id),
-            managed_rooms=managed_rooms,
-        )
-        queue_room_ids = list(queue_state.get("queue_room_ids", []) or [])
-        if not queue_room_ids:
-            return []
-
-        _steps = (self._manager.get_queue_steps(
-            vacuum_entity_id=vacuum_entity_id, map_id=str(map_id),
-        ) or {}).get("steps")
-        if _steps and plan_is_sequenced(_steps):
-            phases = self._build_steps_phases(
-                vacuum_entity_id=vacuum_entity_id,
-                map_id=str(map_id),
-                effective_rooms=managed_rooms,
-                included_room_ids=set(queue_room_ids),
-                run_steps=_steps,
-                # Mirrors the plan: a stepped run WITH STOPS is a deliberate sequence, so
-                # strict order is forced there and the card's own toggle cannot change the
-                # shape. That is why this branch ignores `strict_order`.
-                strict_order=True,
-            )
-        else:
-            phases = self._build_dispatch_phases(
-                vacuum_entity_id=vacuum_entity_id,
-                map_id=str(map_id),
-                managed_rooms=managed_rooms,
-                queue_room_ids=queue_room_ids,
-                strict_order=bool(strict_order),
-            )
-
         out: list[dict[str, Any]] = []
-        for i, ph in enumerate(phases or []):
+        for i, ph in enumerate(plan.get("phases") or []):
             if not isinstance(ph, dict):
                 continue
             names = [
@@ -992,7 +959,19 @@ class RunPlanManager:
                 for r in (ph.get("resolved_rooms") or [])
                 if isinstance(r, dict)
             ]
-            out.append({"index": i, "label": ", ".join(n for n in names if n)})
+            out.append({
+                "index": i,
+                "label": ", ".join(n for n in names if n),
+                # CARRIED SO THE CARD CAN SKIP WHAT IT CANNOT CONFIGURE, without renumbering.
+                # A charge_wait / wait / zone phase never reaches _dispatch_active_phase (it
+                # goes through _run_charge_wait_phase), so global settings are meaningless
+                # there -- but the job's current_phase_index COUNTS it, so the outline must
+                # keep it and keep its index. Dropping it here would slide every later stage
+                # one place left and land every override on the wrong phase.
+                "phase_type": str(ph.get("phase_type") or CLEANING_PHASE_TYPE),
+                "configurable": str(ph.get("phase_type") or CLEANING_PHASE_TYPE)
+                in CLEANING_PHASE_TYPES,
+            })
         return out
 
     def _build_steps_phases(

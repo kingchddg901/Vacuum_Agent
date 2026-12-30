@@ -777,6 +777,23 @@ export function applyMapState(proto) {
   // The same shape as the zone draft above and deliberately SEPARATE from it: a zone and
   // a room run are different calls with different lifetimes, and sharing one draft would
   // make a zone's suction silently become a room run's.
+  /**
+   * WHAT AN UNTOUCHED AXIS IS WORTH: the device's CURRENT value, falling back to the
+   * declared default only when the entity is unreadable.
+   *
+   * ONE OWNER ON PURPOSE. The picker shows this and the payload sends this; if the two
+   * computed it separately they could disagree, and a panel that displays one value while
+   * sending another is the exact failure this rule exists to prevent -- Chris's ruling is
+   * that a draft must not send defaults blindly, and showing what will be sent is what
+   * makes it not blind. Seeded from `current`, an untouched axis sends the value already on
+   * the device, so starting a run changes nothing the owner did not see and pick.
+   * [GSP-15] pins that the rendered selection and the payload agree.
+   */
+  proto.globalAxisSeed = function (p) {
+    if (!p) return undefined;
+    return (p.current != null && p.current !== "") ? p.current : p.default;
+  };
+
   proto._globalSettingsDraft = null;
   proto.globalSettingValue = function (key, dflt) {
     const d = this._globalSettingsDraft;
@@ -797,10 +814,20 @@ export function applyMapState(proto) {
    */
   proto.globalSettingsPayload = function () {
     const out = {};
+    // TWO INDEPENDENT REASONS THIS IS EMPTY ON A ROOM CARD, and only the second is sound.
+    //
+    // Incidentally: `state/learning.js` is not in the standalone room-cards bundle
+    // (src/cards-standalone.js), so `globalSettingsMode` is absent there and `?.` yields
+    // undefined. Soundly: VacuumCardState is constructed PER ELEMENT
+    // (cards/vacuum-map-host.js, main.js), so a room card never holds the panel's draft —
+    // there is nothing to send even where the reader exists. [GSP-14] pins the sound one.
+    //
+    // ⚠ So do NOT "fix" this by adding state/learning.js to that bundle: the payload would
+    // still be empty, for the reason that actually governs, and the bundle would grow.
     if (this.globalSettingsMode?.() !== "off") return out;
     for (const p of (this.globalSettings?.() ?? [])) {
       if (!p || !p.key) continue;
-      const v = this.globalSettingValue(p.key, p.default);
+      const v = this.globalSettingValue(p.key, this.globalAxisSeed(p));
       if (v != null && v !== "") out[p.key] = v;
     }
     return out;
@@ -863,7 +890,7 @@ export function applyMapState(proto) {
         if (!p || !p.key) continue;
         const chosen = row[p.key];
         if (chosen == null || chosen === "") continue;
-        if (chosen !== this.globalSettingValue(p.key, p.default)) diff[p.key] = chosen;
+        if (chosen !== this.globalSettingValue(p.key, this.globalAxisSeed(p))) diff[p.key] = chosen;
       }
       if (Object.keys(diff).length) out[idx] = diff;
     }

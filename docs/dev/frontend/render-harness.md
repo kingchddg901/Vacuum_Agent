@@ -163,7 +163,8 @@ Distinguishability is relative: whether error-red is confusable with success-
 green can only be judged with the two co-present and adjacent at real size. A
 gallery of all states in real layout is that instrument; isolated swatches are
 not. Current galleries: rooms (queue + confidence tiers), the same tab in Cyrillic
-room names and in the OpenDyslexic typeface, the Rooms run-profile steps editor
+room names and in the OpenDyslexic typeface, the rooms tab's **global Custom
+panel** (“This run’s settings”), the Rooms run-profile steps editor
 with an unsupported-position break struck through, learning review (job badges),
 the **External Jobs** subtab (app-started runs awaiting review), the two-step
 **review wizard** (modal), Setup → System (entity bindings: resolved /
@@ -184,6 +185,29 @@ the entry's `clip` crops the shot to the modal shell. Modal entries render under
 emulated `prefers-color-scheme: dark` so the modal matches the (dark) card — the
 default bundle doesn't theme the modal host, which would otherwise trip the modal's
 light-hardening.
+
+**Not every gallery entry is a colour case.** `rooms-global-settings` claims no
+semantic tokens at all: the global Custom panel is drawn entirely in `--evcc-text-*`,
+so what it pins is *content and layout* — which value each picker is seeded with, and
+which stages draw a block. It exists because the panel had shipped with **no shot
+anywhere that could render it**: every other rooms fixture omits
+`global_settings_mode`, `globalSettingsMode()` answers that as `null`, and the
+renderer returns `""` for anything but `"off"`. The visual gate was reporting clean
+on a card section absent from the image — the failure mode the OpenDyslexic and
+floor-texture notes elsewhere in this file describe, a third time. Two things it
+holds that look identical to “fine” when broken: the suction row is seeded from the
+device's `current` value rather than the axis default (Chris's ruling — a draft must
+not send defaults blindly), and a `charge_wait` stage at index 1 draws **no block**
+while the stage after it is still labelled **Stage 3**, because the job's
+`current_phase_index` counts the wait and renumbering would land every later
+override one stage off. It holds a third now: the Mode select showing its widest
+word in full. `.evcc-zone-setting-select` caps itself at `max-width: 60%` for the
+zone TOOLTIP it was written for, and this panel inherited the cap by sharing the
+class — clipping “Vacuum, then mop”, and in German clipping the dropdown ARROW off
+“Saugen, dann Wischen” entirely. The cap, not the content, set the width: shortening
+the English word moved the control 103px → 100px, so re-wording would have fixed one
+pack of eighteen. The fix is a scoped `max-width: 100%` in `styles/rooms.js`, and the
+ablation that proves this baseline sees it is putting the 60% back.
 
 The gallery is **enumerated from the token registry**, not hand-listed.
 `harness/semantic-tokens.js` derives the semantic-color set from the *Status,

@@ -248,3 +248,71 @@ test("[GSP-13] per-stage payload is empty in per-room mode, like the base payloa
   st.setGlobalPhaseSetting(1, "suction", "standard");
   assert.deepEqual(st.globalSettingsByPhasePayload(), {});
 });
+
+test("[GSP-14] with no draft the BASE payload is the declared defaults, the per-stage one is empty", () => {
+  // PINS TODAY'S BEHAVIOUR, and it is not what the first draft of this test assumed.
+  //
+  // With nothing chosen, globalSettingsPayload() still returns every axis's DECLARED
+  // DEFAULT, because it falls back to `p.default` per axis (the zone payload it was
+  // modelled on does the same). So an owner who never opens the panel still has these
+  // pushed on every start while the device is in global mode — temporarily, since the
+  // restore puts their values back at the end of the job, but it does override a
+  // deliberate app-side choice for the duration of the run.
+  //
+  // ANSWERED (Chris): "drafts should not send defaults blindly — if the card shows what is
+  // going to be sent that is ok." So the panel is now seeded from the device's CURRENT
+  // value (snapshot `current`), and an untouched axis sends what the device already has
+  // rather than our notion of standard. `default` survives only as the fallback for an axis
+  // whose entity is unreadable — which is exactly the case this test constructs, since SPEC
+  // carries no `current`. [GSP-15] covers the seeded case.
+  const withReader = makeState({
+    global_settings: SPEC, global_settings_mode: "off", global_settings_phases: PHASES,
+  });
+  assert.deepEqual(withReader.globalSettingsPayload(), { mode: "vacuum", suction: "standard" });
+
+  // The PER-STAGE payload has no such fallback and is correctly empty: it carries only
+  // differences from the base, and with no stage draft there are none.
+  assert.deepEqual(withReader.globalSettingsByPhasePayload(), {});
+
+  // And the sound reason a ROOM CARD sends nothing: its state is a separate instance
+  // (VacuumCardState is constructed per element), so it is not in global mode at all
+  // without its own snapshot saying so.
+  const otherCard = makeState({ global_settings: SPEC, global_settings_mode: "on" });
+  assert.deepEqual(otherCard.globalSettingsPayload(), {});
+});
+
+test("[GSP-15] an untouched axis shows AND sends the device's current value, not the default", () => {
+  // THE RULE: the card must show what is going to be sent. Display and payload are seeded
+  // by ONE helper (globalAxisSeed) so they cannot disagree; this asserts both ends of it
+  // against the same spec, which is the only way a divergence would show up.
+  const SEEDED = [
+    { key: "mode", label: "Mode", default: "vacuum", current: "vacuum_then_mop", options: SPEC[0].options },
+    { key: "suction", label: "Suction", default: "standard", current: "turbo", options: SPEC[1].options },
+  ];
+
+  // 1. the PAYLOAD sends what the device holds, not the declared default
+  const st = makeState({ global_settings: SEEDED, global_settings_mode: "off" });
+  assert.deepEqual(st.globalSettingsPayload(), { mode: "vacuum_then_mop", suction: "turbo" });
+
+  // 2. the PICKER shows the same thing
+  const { card } = makeCard({ mode: "off" });
+  const html = card._renderGlobalSettingsPanel({
+    globalSettings: () => SEEDED,
+    globalSettingsMode: () => "off",
+    globalSettingValue: (k, d) => st.globalSettingValue(k, d),
+    globalAxisSeed: (p) => st.globalAxisSeed(p),
+  });
+  assert.match(html, /<option value="vacuum_then_mop" selected>/);
+  assert.match(html, /<option value="turbo" selected>/);
+  assert.doesNotMatch(html, /<option value="standard" selected>/,
+    "the picker showed the declared default while the payload sends the device's value");
+
+  // 3. an explicit pick still wins over the device's value
+  st.setGlobalSetting("suction", "standard");
+  assert.equal(st.globalSettingsPayload().suction, "standard");
+
+  // 4. an axis with no readable current falls back to the default, and still agrees
+  const bare = makeState({ global_settings: SPEC, global_settings_mode: "off" });
+  assert.equal(bare.globalAxisSeed(SPEC[1]), "standard");
+  assert.equal(bare.globalSettingsPayload().suction, "standard");
+});

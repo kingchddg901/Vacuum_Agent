@@ -937,12 +937,119 @@ const FLOOR_MATERIALS_GALLERY = {
   },
 };
 
+/* =========================================================
+   ROOMS — "This run's settings" (the GLOBAL Custom panel)
+   =========================================================
+   The surface a device in GLOBAL mode gets: `customized_cleaning` OFF means the
+   per-room store is inert and these four axes are what the next run reads. Nothing
+   else in the harness renders it -- every other rooms fixture omits
+   `global_settings_mode`, which `globalSettingsMode()` answers as null, and the panel
+   returns "" for anything but "off". So the panel shipped across three commits with
+   ZERO pixels pinned anywhere: the visual gate reported clean because it could not see
+   its subject, not because nothing moved.
+
+   DERIVED FROM THE PRODUCER, not invented: the four axes, their option words and their
+   defaults are `GLOBAL_SETTINGS` in adapters/dreame/vocabulary.py, and the outline shape
+   is what planning/run_plan.py:project_run_phases returns ({index, label, phase_type,
+   configurable}). A fixture spelled from the renderer instead would agree with the
+   renderer and with nothing else.
+
+   Two things it exists to hold, both of which look identical to "fine" when broken:
+     * SUCTION IS SEEDED `turbo`, NOT ITS `standard` DEFAULT -- the device's `current`
+       value, per the ruling that a draft must not send defaults blindly. Seeded from
+       `default` the select reads "Standard" and the shot still looks perfectly
+       reasonable; only a baseline knows which word was there. It renders as "Turbo",
+       not the adapter's own "Max": a key in ZONE_SETTING_FIELDS is localized through
+       `vocab.fan_speed.<value>` and the adapter label is only the unmapped fallback.
+       Measured, not assumed -- the first draft of this note said "Max".
+     * STAGE 2 IS A charge_wait, SO IT DRAWS NO BLOCK AND STAGE 3 IS STILL CALLED
+       "Stage 3". The job's current_phase_index counts the wait, so renumbering around
+       it would land every later override one stage off -- and a renumbered panel is a
+       tidy-looking panel.
+
+   Clipped to the panel for the same reason the floor board is: unclipped, it is a few
+   hundred pixels of a very tall rooms view, and the gate's budget is an ABSOLUTE 60
+   pixels over the whole image.
+
+   Claims no semantic-colour tokens: the panel is drawn entirely in --evcc-text-*, so it
+   is a layout/content case and gallery-completeness is about colour coverage. */
+const GLOBAL_SETTINGS_SPEC = [
+  { key: "mode", label: "Mode", default: "vacuum", current: "vacuum_then_mop",
+    options: [
+      { value: "vacuum", label: "Vacuum" },
+      { value: "mop", label: "Mop" },
+      { value: "vacuum_mop", label: "Vacuum & Mop" },
+      { value: "vacuum_then_mop", label: "Vacuum, then mop" },
+    ] },
+  { key: "suction", label: "Suction", default: "standard", current: "turbo",
+    options: [
+      { value: "quiet", label: "Quiet" },
+      { value: "standard", label: "Standard" },
+      { value: "strong", label: "Intense" },
+      { value: "turbo", label: "Max" },
+    ] },
+  { key: "route", label: "Route", default: "standard", current: null,
+    options: [
+      { value: "quick", label: "Quick" },
+      { value: "standard", label: "Standard" },
+      { value: "intensive", label: "Intensive" },
+      { value: "deep", label: "Deep" },
+    ] },
+  { key: "water", label: "Water", default: "moist", current: "wet",
+    options: [
+      { value: "slightly_dry", label: "Slightly Dry" },
+      { value: "moist", label: "Moist" },
+      { value: "wet", label: "Wet" },
+    ] },
+];
+
+/* index 1 is the charge_wait: it keeps its place in the list and loses its block. */
+const GLOBAL_SETTINGS_PHASES = [
+  { index: 0, label: "Kitchen, Living Room", phase_type: "cleaning", configurable: true },
+  { index: 1, label: "", phase_type: "charge_wait", configurable: false },
+  { index: 2, label: "Bedroom", phase_type: "cleaning", configurable: true },
+];
+
+const ROOMS_GLOBAL_SETTINGS = {
+  id: "rooms-global-settings",
+  view: "rooms",
+  label: "Rooms — \u201CThis run\u2019s settings\u201D: the global Custom panel, with a per-stage override",
+  bundle: ROOMS_ACTIVE.bundle,
+  tokens: [],
+  clip: ".evcc-global-settings",
+  state: {
+    // Inherit the modal/confirmation suppressors: a bare state lets the stub null-object
+    // read every dialog as OPEN, which is what put a zone picker over the floor board.
+    ...ROOMS_ACTIVE.state,
+    // A PRE-RUN surface. The panel renders either way, but global settings are chosen
+    // before a start, and the inherited active-job state would paint a live timeline
+    // above a panel describing the run that has not begun.
+    hasActiveRun: () => false,
+    canStartCleaning: () => true,
+    startBlockedReason: () => null,
+    learningRoomTimeline: () => [],
+    learningCompletedRooms: () => [],
+    activeJobRooms: () => [],
+    canPauseRun: () => false,
+    globalSettings: () => GLOBAL_SETTINGS_SPEC,
+    globalSettingsMode: () => "off",
+    globalSettingsPhases: () => GLOBAL_SETTINGS_PHASES,
+    // No draft has been touched, so every read falls through to the seed the renderer
+    // computed -- which is the whole point of the suction row reading "Max".
+    globalSettingValue: (_key, dflt) => dflt,
+    globalPhaseSettingValue: (_idx, _key, dflt) => dflt,
+    syncGlobalPhaseDraft: () => {},
+  },
+  controller: ROOMS_ACTIVE.controller,
+};
+
 export const GALLERY = [
   FLOOR_MATERIALS_GALLERY,
   ROOMS_ACTIVE,
   SETUP_SYSTEM,
   ROOMS_OPENDYSLEXIC,
   ROOMS_CYRILLIC,
+  ROOMS_GLOBAL_SETTINGS,
   LEARNING_REVIEW,
   EXTERNAL_JOBS,
   EXTERNAL_WIZARD_STEP1,

@@ -1969,6 +1969,11 @@ proto.renderRoomCard = function (room, state) {
     const phaseBlocks = phases.length <= 1 ? "" : phases.map((ph) => {
       const idx = ph?.index;
       if (idx == null) return "";
+      // A charge-wait / wait / zone stage never reaches the per-phase apply, so it gets no
+      // block. It KEEPS its index in the list, though: the job counts it, and renumbering
+      // around it would land every later override one stage off. `configurable !== false`
+      // rather than `=== true` so an older backend that sends neither field still renders.
+      if (ph.configurable === false) return "";
       const phaseRows = this._renderNativeSettingRows?.(cardState, spec, {
         action: `global-phase-setting-${idx}`,
         // Falls back to the BASE value, not to the axis default: a phase shows what it

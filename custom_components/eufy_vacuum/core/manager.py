@@ -6182,12 +6182,41 @@ class EufyVacuumManager:
         # the next run uses. The card needs the mode to render the surface that actually
         # controls that run. None = unknown, or a brand with no such mode.
         _gs_cfg = ((_adapter_cfg.get("dispatch") or {}).get("global_settings")) or {}
-        global_settings = [
-            {"key": _p.get("key"), "label": _p.get("label") or _p.get("key"),
-             "options": _p.get("options") or [], "default": _p.get("default")}
-            for _p in (_gs_cfg.get("settings") or [])
-            if _p.get("key") and _p.get("options")
-        ]
+        # `current` IS WHAT THE DEVICE HOLDS RIGHT NOW, and the card seeds each picker from
+        # it rather than from `default`. Chris's ruling: a draft must not send defaults
+        # blindly, and showing what will be sent is what makes it not blind.
+        #
+        # Seeded from `default`, the panel showed "Standard" while the owner's robot was on
+        # Turbo, and starting the run moved it -- consistent with what was SENT, but not with
+        # what they had. Seeded from `current`, an untouched axis sends the value already
+        # there (a no-op push whose restore is the identity), so nothing changes that the
+        # owner did not see and choose. `default` stays as the last resort for an axis whose
+        # entity is unreadable.
+        #
+        # Reverse-mapped through the declared value_map, because the entity reports the WIRE
+        # word ("sweeping") and every other field here speaks canonical tokens ("vacuum"). A
+        # raw wire word would match no option and the picker would fall back silently.
+        _obj = vacuum_entity_id.split(".", 1)[-1]
+        global_settings = []
+        for _p in (_gs_cfg.get("settings") or []):
+            if not (_p.get("key") and _p.get("options")):
+                continue
+            _cur = None
+            _suffix = _p.get("entity_suffix")
+            if _suffix:
+                _st = self.hass.states.get(f"{_p.get('domain', 'select')}.{_obj}_{_suffix}")
+                _raw = _st.state if _st is not None else None
+                if _raw not in (None, "", "unknown", "unavailable"):
+                    _vmap = _p.get("value_map") or {}
+                    _back = {str(v): k for k, v in _vmap.items()}
+                    _cur = _back.get(str(_raw), str(_raw))
+                    if _cur not in {o.get("value") for o in (_p.get("options") or [])}:
+                        _cur = None  # a word this axis does not declare is not a pick
+            global_settings.append({
+                "key": _p.get("key"), "label": _p.get("label") or _p.get("key"),
+                "options": _p.get("options") or [], "default": _p.get("default"),
+                "current": _cur,
+            })
         # THE PHASE OUTLINE, BOTH SHAPES. The snapshot cannot see the card's unsaved
         # strict-order toggle, and on a path-optimising brand that toggle is exactly what
         # turns one batch phase into one per room -- so projecting a single shape would show
