@@ -375,9 +375,10 @@ The native-attribution path is live for **Eufy and Roborock**, on **app-started 
 
 ## Related
 
-- `docs/dev/design/map-state-source.md` — where the rid signal comes from.
-- `docs/dev/29-roborock-adapter.md` — the native-rollover precedent.
-- `docs/dev/06-job-lifecycle.md` — the rollover tick + phase model.
+- [map-state-source.md](map-state-source.md) — where the rid signal comes from.
+- [05-run-live.md](../../05-run-live.md) — the rollover tick, and the
+  `native_transition_source` precedent (Roborock declares it; Eufy never reaches it).
+- [06-run-end.md](../../06-run-end.md) — the phase model.
 - memory: `reference_eufy_intersession_coord_drift`, `project_room_segmentation_unified`,
   `feedback_kiss_upstream_signals`, `feedback_archive_cheap_raw_data`,
   `feedback_quality_not_gated_by_usage` (why external-run auto-attribution is first-class despite rare use).

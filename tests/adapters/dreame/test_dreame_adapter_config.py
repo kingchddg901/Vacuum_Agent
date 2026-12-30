@@ -28,6 +28,10 @@ was a declared-but-unwired gap at some point:
         and external_mid_run_statuses holds the grace-finalize open through a station cycle.
 [DAC-9] external_run.queue_from_active_segments is declared, so the app-run finalizer reads the
         device's own queue snapshot (active_segments) as ground truth for queued/not-reached.
+[DAC-10] the PER-ROOM clean_mode axis is exactly THREE wide on every surface that carries it.
+        The device has a FOURTH mode (mopping_after_sweeping) and it is GLOBAL-ONLY by
+        construction, so a fourth per-room entry would be a value the segment wire cannot
+        take. BITE: add one, anywhere in the three surfaces, and this goes red.
 """
 
 from __future__ import annotations
@@ -141,3 +145,44 @@ def test_external_queue_from_active_segments_declared(dreame_config):
     than inferring only the cleaned set from swept area. BITE: drop the flag and the finalizer
     reverts to pose-only (no queued_room_ids / not_reached on the record)."""
     assert (dreame_config.get("external_run") or {}).get("queue_from_active_segments") is True
+
+
+def test_per_room_clean_mode_axis_is_three_wide(dreame_config):
+    """[DAC-10] The per-room cleaning-mode axis carries exactly vacuum / mop / vacuum_mop, on
+    every surface, and NEVER the device's fourth mode.
+
+    WHY THIS EXISTS, AND WHY IT IS NOT AN ARBITRARY COUNT. The device really does have a
+    fourth cleaning mode -- ``DreameVacuumCleaningMode.MOPPING_AFTER_SWEEPING = 3``, which
+    robin declares live (``vacuum.robin.cleaning_mode_list`` carries "Mopping after
+    sweeping"). So "the map is missing a mode" is the obvious-looking and WRONG conclusion
+    a completeness sweep reaches, and nothing in the suite used to contradict it.
+
+    It is global-only BY CONSTRUCTION, not by model. The integration rebuilds
+    ``segment_cleaning_mode_list`` from all four codes and then pops mop-after-sweep with
+    NO capability guard (``dreame/device.py:797``), where the GLOBAL ``cleaning_mode_list``
+    pops it only when ``not capability.mopping_after_sweeping`` (``:735``). The per-room
+    wire therefore has no slot for a fourth value on any Dreame, ever; the fourth mode is
+    reachable only through the global select, behind the customized-cleaning flip.
+
+    BITE: add ``mopping_after_sweeping`` (or any fourth value) to CLEAN_MODE_OPTIONS or to
+    CLEAN_MODE_VALUE_MAP and this fails, naming the surface. Ablated 2026-12-29.
+    """
+    from custom_components.eufy_vacuum.adapters.dreame import vocabulary
+
+    CANON = ["vacuum", "mop", "vacuum_mop"]
+
+    # 1. the declared per-room vocabulary the card renders
+    vocab_opts = (dreame_config.get("vocabulary") or {}).get("clean_mode_options") or []
+    assert [o["value"] for o in vocab_opts] == CANON
+
+    # 2. the canonical -> device-word map used at dispatch
+    assert sorted(vocabulary.CLEAN_MODE_VALUE_MAP) == sorted(CANON)
+    assert "mopping_after_sweeping" not in set(vocabulary.CLEAN_MODE_VALUE_MAP.values())
+
+    # 3. the settings_write column that actually reaches the segment wire
+    sw_fields = ((dreame_config.get("dispatch") or {}).get("settings_write") or {}).get("fields") or []
+    mode_field = next(f for f in sw_fields if f.get("canonical") == "clean_mode")
+    assert mode_field["wire"] == "cleaning_mode"
+    assert sorted(mode_field["value_map"]) == sorted(CANON), (
+        "the segment wire's value_map grew a mode the per-room list cannot carry"
+    )

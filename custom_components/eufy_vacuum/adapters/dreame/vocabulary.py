@@ -105,9 +105,24 @@ CLEAN_MODE_OPTIONS: list[dict] = [
     {"value": "vacuum_mop", "label": "Vacuum & Mop"},
 ]
 
-#: canonical -> ``select.robin_room_N_cleaning_mode``. Unlike Roborock — where
-#: clean_mode is framework-logical and never reaches the wire — Dreame has a REAL
-#: per-room device select, so this map is load-bearing rather than decorative.
+#: canonical -> ``select.robin_room_N_cleaning_mode``. LOAD-BEARING, not decorative:
+#: Dreame gives every room its own device select, so the canonical token has a real
+#: wire value to become. Measured on the live box 2026-12-29 — robin exposes 110
+#: native per-room entities (11 axes x 10 rooms, ``cleaning_mode`` among them); ivy
+#: (Roborock S6) exposes zero.
+#:
+#: ⚠ DO NOT RESTORE THE OLD COMPARISON. This comment used to open "Unlike Roborock —
+#: where clean_mode is framework-logical and never reaches the wire". That stated a
+#: fact about OUR DISPATCH as though it were a fact about the brand, and it was
+#: written from a sample of one. What is true is narrower, and in two parts: VA's
+#: Roborock dispatch omits clean_mode from ``room_fields``
+#: (``adapters/roborock/vocabulary.py``, accurate as scoped), and an S6 reports
+#: ``isCustomizedCleanSupported: False`` so it has no per-room settings at all. A
+#: CAPABLE Roborock does carry per-room settings on the wire: python-roborock ships
+#: ``CustomizeCleanModeTrait`` (per-room fan_power / water_box_mode / mop_mode /
+#: repeat / seq_type), and HA 2026.12.2 pins 7.26.1, which contains it. HA core just
+#: never instantiates it — measured, 11 traits load on ivy and that is not one — so
+#: no service or entity reaches it. The ceiling is ours and HA's, not the hardware's.
 CLEAN_MODE_VALUE_MAP: dict[str, str] = {
     "vacuum": "sweeping",
     "mop": "mopping",
