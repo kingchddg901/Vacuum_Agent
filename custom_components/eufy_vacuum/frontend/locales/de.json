@@ -1969,6 +1969,7 @@
       "vacuum": "Saugen",
       "mop": "Wischen",
       "vacuum_mop": "Saugen und Wischen",
+      "vacuum_then_mop": "Saugen, dann Wischen",
       "vacuum_and_mop": "Saugen und Wischen",
       "vacuum_plus_mop": "Saugen und Wischen",
       "mop_and_vacuum": "Saugen und Wischen"

@@ -129,6 +129,48 @@ CLEAN_MODE_VALUE_MAP: dict[str, str] = {
     "vacuum_mop": "sweeping_and_mopping",
 }
 
+#: GLOBAL-only cleaning modes -- FOUR wide, and deliberately a SEPARATE pair from the
+#: three-wide per-room constants above rather than an extension of them.
+#:
+#: The device has a fourth mode, ``MOPPING_AFTER_SWEEPING`` (ONE run in which the robot
+#: vacuums everything and then mops it, sequencing itself), and it is GLOBAL-ONLY BY
+#: CONSTRUCTION, not per model: dreame_vacuum rebuilds ``segment_cleaning_mode_list`` from
+#: all four codes and pops this one with NO capability guard, where the global
+#: ``cleaning_mode_list`` pops it only when ``not capability.mopping_after_sweeping``. So
+#: the per-room wire has no slot for it on any Dreame, ever. Robin declares the capability
+#: (its ``cleaning_mode_list`` carries "Mopping after sweeping" live).
+#:
+#: Not to be confused with the framework's own "Vacuum, then mop" run profile (ISSUE #84),
+#: which composes TWO phases over the same rooms and works on every brand. This is the
+#: device doing it in one run, and only Dreame offers it.
+#:
+#: WHY NOT JUST WIDEN THE PAIR ABOVE. [DAC-10] pins those at three and would go red,
+#: correctly -- the per-room map is read by the segment wire, which cannot carry a fourth
+#: value, so widening it would be a silent per-room defect. The precedent for a wider global
+#: list is one axis over: the zone's ROUTE list is likewise hand-declared four wide
+#: (quick/standard/intensive/deep) rather than reusing the three-wide
+#: ``CLEAN_INTENSITY_OPTIONS``, for exactly this reason.
+#:
+#: ⚠ THE CANONICAL TOKEN MUST SPELL BOTH VERBS IN FULL, and this is a SAFETY property.
+#: ``profiles/room_profiles.py::canonical_clean_mode`` folds any phrasing carrying both
+#: "vacuum" and "mop" to ``vacuum_mop``, and that fold is what makes ``is_mop_clean_mode``
+#: and ``may_wet_floor`` answer True here -- the water accounting, the carpet downgrade and
+#: the mixed-batch safest-water choice all read those. Measured 2026-12-29:
+#: ``vacuum_then_mop`` -> is_mop True / may_wet True; ``mop_after_vac`` -> is_mop FALSE (the
+#: abbreviation breaks the fold); ``sequential`` -> BOTH False, i.e. a mop run the framework
+#: would believe is dry. Pinned by [DAC-11]; do not rename it to anything shorter.
+GLOBAL_CLEAN_MODE_OPTIONS: list[dict] = [
+    *CLEAN_MODE_OPTIONS,
+    {"value": "vacuum_then_mop", "label": "Vacuum, then mop"},
+]
+
+#: canonical -> ``select.<obj>_cleaning_mode`` (the GLOBAL select, settable only while the
+#: customized-cleaning gate is OFF). The three per-room device words plus the fourth.
+GLOBAL_CLEAN_MODE_VALUE_MAP: dict[str, str] = {
+    **CLEAN_MODE_VALUE_MAP,
+    "vacuum_then_mop": "mopping_after_sweeping",
+}
+
 #: ``select.robin_room_N_cleaning_route``.
 #:
 #: Declared as clean_intensity and NOT as path_type. The schema is explicit that

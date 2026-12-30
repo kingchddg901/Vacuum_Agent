@@ -4,6 +4,7 @@
       "vacuum": "扫地",
       "mop": "拖地",
       "vacuum_mop": "扫拖",
+      "vacuum_then_mop": "先扫后拖",
       "vacuum_and_mop": "扫拖",
       "vacuum_plus_mop": "扫拖",
       "mop_and_vacuum": "扫拖"

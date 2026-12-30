@@ -4,6 +4,7 @@
       "vacuum": "Vysávání",
       "mop": "Vytírání",
       "vacuum_mop": "Vysávání a vytírání",
+      "vacuum_then_mop": "Vysávání, poté vytírání",
       "vacuum_and_mop": "Vysávání a vytírání",
       "vacuum_plus_mop": "Vysávání a vytírání",
       "mop_and_vacuum": "Vysávání a vytírání"

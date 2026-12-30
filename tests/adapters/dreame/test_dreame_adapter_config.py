@@ -32,6 +32,11 @@ was a declared-but-unwired gap at some point:
         The device has a FOURTH mode (mopping_after_sweeping) and it is GLOBAL-ONLY by
         construction, so a fourth per-room entry would be a value the segment wire cannot
         take. BITE: add one, anywhere in the three surfaces, and this goes red.
+[DAC-11] the ZONE panel's GLOBAL mode list is FOUR wide and carries vacuum_then_mop ->
+        mopping_after_sweeping, the device sequencing a vacuum pass then a mop pass in
+        ONE run. Also pins the SAFETY property the token's spelling buys (it folds to
+        vacuum_mop, so may_wet_floor is True) and the i18n keys, which nothing else
+        covers -- AVK-1 walks the EUFY alias maps only.
 """
 
 from __future__ import annotations
@@ -186,3 +191,74 @@ def test_per_room_clean_mode_axis_is_three_wide(dreame_config):
     assert sorted(mode_field["value_map"]) == sorted(CANON), (
         "the segment wire's value_map grew a mode the per-room list cannot carry"
     )
+
+
+def test_zone_global_mode_offers_the_fourth_mode(dreame_config):
+    """[DAC-11] The zone panel drives the GLOBAL cleaning-mode select, which is four wide.
+
+    A zone has no rooms, so its settings can only be the device's GLOBALS -- which is what
+    zone.global_precall exists for: it flips the customized-cleaning gate off, sets them,
+    reads them back, runs the bare zone and restores. The global select carries a mode the
+    segment wire cannot: MOPPING_AFTER_SWEEPING, one run in which the robot vacuums
+    everything and then mops it. This panel offered only the three-wide per-room list, so
+    that mode was unreachable from Vacuum Agent on a robot that has it.
+
+    THREE THINGS ARE PINNED HERE, and the second is the one that matters most.
+    """
+    from custom_components.eufy_vacuum.adapters.dreame import vocabulary
+    from custom_components.eufy_vacuum.profiles.room_profiles import (
+        canonical_clean_mode, is_mop_clean_mode, may_wet_floor,
+    )
+
+    mode = next(
+        s for s in (dreame_config["zone"]["global_precall"]["settings"]) if s["key"] == "mode"
+    )
+    values = [o["value"] for o in mode["options"]]
+
+    # 1. FOUR wide, and a SUPERSET of the per-room three -- not a replacement for them.
+    assert values == ["vacuum", "mop", "vacuum_mop", "vacuum_then_mop"]
+    per_room = [o["value"] for o in vocabulary.CLEAN_MODE_OPTIONS]
+    assert per_room == ["vacuum", "mop", "vacuum_mop"], "DAC-10's list must stay three wide"
+    assert mode["value_map"]["vacuum_then_mop"] == "mopping_after_sweeping"
+
+    # 2. THE SAFETY PROPERTY. canonical_clean_mode folds any phrasing carrying BOTH verbs
+    #    to vacuum_mop, and that fold is the only reason the water accounting, the carpet
+    #    downgrade and the mixed-batch safest-water choice treat this as a wet mode. The
+    #    counterexamples are the point: a shorter token silently answers the wrong thing,
+    #    and nothing downstream would report it.
+    assert canonical_clean_mode("vacuum_then_mop") == "vacuum_mop"
+    assert is_mop_clean_mode("vacuum_then_mop") is True
+    assert may_wet_floor("vacuum_then_mop") is True
+    assert is_mop_clean_mode("mop_after_vac") is False, (
+        "the abbreviation breaks the both-verbs fold -- do not rename the token to this"
+    )
+    assert may_wet_floor("sequential") is False, (
+        "a name carrying neither verb is a mop run the framework believes is dry"
+    )
+
+    # 3. THE i18n KEYS. The card renders this option through tVocab('clean_mode', value),
+    #    which falls back to the adapter's ENGLISH label when unkeyed -- silently, in all
+    #    18 languages. AVK-1 only walks the Eufy alias maps, so nothing else covers this.
+    import json
+    import pathlib
+    import re
+
+    repo = pathlib.Path(__file__).resolve().parents[3]
+    en = (repo / "src" / "i18n" / "en.js").read_text(encoding="utf-8")
+    assert re.search(r'"vocab\.clean_mode\.vacuum_then_mop"\s*:\s*"[^"]+"', en), (
+        "no en.js key -- the picker would show the adapter's raw English label"
+    )
+    packs = sorted((repo / "custom_components" / "eufy_vacuum" / "frontend" / "locales").glob("*.json"))
+    checked = 0
+    for path in packs:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(data, dict) or "clean_mode" not in (data.get("vocab") or {}):
+            continue  # index.json is a list; en.reference.jsonc is generated
+        words = data["vocab"]["clean_mode"]
+        assert words.get("vacuum_then_mop"), f"{path.name} has no vacuum_then_mop"
+        assert words["vacuum_then_mop"] != words["vacuum_mop"], (
+            f"{path.name} renders 'vacuum then mop' identically to 'vacuum and mop' -- they "
+            "are different cleaning behaviours and the picker must let a user tell them apart"
+        )
+        checked += 1
+    assert checked == 17, f"expected 17 translated packs, checked {checked}"

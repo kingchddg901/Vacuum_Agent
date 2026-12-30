@@ -4,6 +4,7 @@
       "vacuum": "Sedot Debu",
       "mop": "Pel",
       "vacuum_mop": "Sedot Debu dan Pel",
+      "vacuum_then_mop": "Sedot Debu, lalu Pel",
       "vacuum_and_mop": "Sedot Debu dan Pel",
       "vacuum_plus_mop": "Sedot Debu dan Pel",
       "mop_and_vacuum": "Sedot Debu dan Pel"

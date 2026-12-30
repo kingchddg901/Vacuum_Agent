@@ -4,6 +4,7 @@
       "vacuum": "흡입",
       "mop": "물걸레",
       "vacuum_mop": "흡입 및 물걸레",
+      "vacuum_then_mop": "흡입 후 물걸레",
       "vacuum_and_mop": "흡입 및 물걸레",
       "vacuum_plus_mop": "흡입 및 물걸레",
       "mop_and_vacuum": "흡입 및 물걸레"

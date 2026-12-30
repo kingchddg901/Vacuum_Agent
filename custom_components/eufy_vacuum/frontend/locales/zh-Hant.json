@@ -4,6 +4,7 @@
       "vacuum": "吸塵",
       "mop": "拖地",
       "vacuum_mop": "吸塵拖地",
+      "vacuum_then_mop": "先吸塵後拖地",
       "vacuum_and_mop": "吸塵拖地",
       "vacuum_plus_mop": "吸塵拖地",
       "mop_and_vacuum": "吸塵拖地"

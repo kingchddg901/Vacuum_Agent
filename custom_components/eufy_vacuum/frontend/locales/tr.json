@@ -4,6 +4,7 @@
       "vacuum": "Süpürme",
       "mop": "Paspaslama",
       "vacuum_mop": "Süpürme ve paspaslama",
+      "vacuum_then_mop": "Süpürme, sonra paspaslama",
       "vacuum_and_mop": "Süpürme ve paspaslama",
       "vacuum_plus_mop": "Süpürme ve paspaslama",
       "mop_and_vacuum": "Süpürme ve paspaslama"

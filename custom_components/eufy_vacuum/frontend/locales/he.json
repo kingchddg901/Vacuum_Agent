@@ -4,6 +4,7 @@
       "vacuum": "שאיבה",
       "mop": "שטיפה",
       "vacuum_mop": "שאיבה ושטיפה",
+      "vacuum_then_mop": "שאיבה ולאחר מכן שטיפה",
       "vacuum_and_mop": "שאיבה ושטיפה",
       "vacuum_plus_mop": "שאיבה ושטיפה",
       "mop_and_vacuum": "שאיבה ושטיפה"

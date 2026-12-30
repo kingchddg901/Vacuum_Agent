@@ -1985,6 +1985,7 @@
       "vacuum": "Aspirar",
       "mop": "Fregar",
       "vacuum_mop": "Aspirar y fregar",
+      "vacuum_then_mop": "Aspirar y luego fregar",
       "vacuum_and_mop": "Aspirar y fregar",
       "vacuum_plus_mop": "Aspirar y fregar",
       "mop_and_vacuum": "Aspirar y fregar"

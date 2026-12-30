@@ -380,9 +380,13 @@ def register_dreame_adapter_for_vacuum(
                 "gate_switch_suffix": "customized_cleaning",
                 "restore_gate": True,
                 "settings": [
+                    # GLOBAL list, not the per-room one: this select carries a fourth mode
+                    # the segment wire cannot ("Vacuum, then mop" = the device sequencing a
+                    # vacuum pass then a mop pass in ONE run). See vocabulary's note on why
+                    # the two pairs are separate and why the token spells both verbs.
                     {"key": "mode", "label": "Mode", "entity_suffix": "cleaning_mode",
-                     "options": vocabulary.CLEAN_MODE_OPTIONS,
-                     "value_map": vocabulary.CLEAN_MODE_VALUE_MAP, "default": "vacuum"},
+                     "options": vocabulary.GLOBAL_CLEAN_MODE_OPTIONS,
+                     "value_map": vocabulary.GLOBAL_CLEAN_MODE_VALUE_MAP, "default": "vacuum"},
                     {"key": "suction", "label": "Suction", "entity_suffix": "suction_level",
                      "options": vocabulary.FAN_SPEED_OPTIONS, "default": "standard"},
                     {"key": "route", "label": "Route", "entity_suffix": "cleaning_route",

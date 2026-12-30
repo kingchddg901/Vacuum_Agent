@@ -1985,6 +1985,7 @@
       "vacuum": "Aspiration",
       "mop": "Serpillière",
       "vacuum_mop": "Aspiration et serpillière",
+      "vacuum_then_mop": "Aspiration, puis serpillière",
       "vacuum_and_mop": "Aspiration et serpillière",
       "vacuum_plus_mop": "Aspiration et serpillière",
       "mop_and_vacuum": "Aspiration et serpillière"

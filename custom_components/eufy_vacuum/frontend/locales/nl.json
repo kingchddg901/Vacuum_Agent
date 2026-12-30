@@ -1969,6 +1969,7 @@
       "vacuum": "Stofzuigen",
       "mop": "Dweilen",
       "vacuum_mop": "Stofzuigen en dweilen",
+      "vacuum_then_mop": "Stofzuigen, daarna dweilen",
       "vacuum_and_mop": "Stofzuigen en dweilen",
       "vacuum_plus_mop": "Stofzuigen en dweilen",
       "mop_and_vacuum": "Stofzuigen en dweilen"

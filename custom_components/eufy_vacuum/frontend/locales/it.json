@@ -1972,6 +1972,7 @@
       "vacuum": "Aspirazione",
       "mop": "Lavaggio",
       "vacuum_mop": "Aspirazione e lavaggio",
+      "vacuum_then_mop": "Aspirazione, poi lavaggio",
       "vacuum_and_mop": "Aspirazione e lavaggio",
       "vacuum_plus_mop": "Aspirazione e lavaggio",
       "mop_and_vacuum": "Aspirazione e lavaggio"

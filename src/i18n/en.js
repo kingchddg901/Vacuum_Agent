@@ -121,6 +121,7 @@ export const en = {
   "vocab.clean_mode.vacuum": "Vacuum",            // clean mode: suction only
   "vocab.clean_mode.mop": "Mop",                  // clean mode: mop only
   "vocab.clean_mode.vacuum_mop": "Vacuum and mop",// clean mode: both (code form)
+  "vocab.clean_mode.vacuum_then_mop": "Vacuum, then mop", // clean mode: the device does a vacuum pass then a mop pass in ONE run (Dreame GLOBAL select only — the per-room wire has no slot for it). Same words as the framework run profile of the same name, which composes two phases instead; to a user they are the same idea.
   "vocab.clean_mode.vacuum_and_mop": "Vacuum and mop", // alias: stored profiles use the display-string form "Vacuum and mop" (slug vacuum_and_mop), not the vacuum_mop code
   // DISPLAY-SLUG ALIASES (the adapters' *_ALIASES maps). A room's STORED setting is an
   // un-normalized display string, and the surfaces that render it untouched slug THAT, so

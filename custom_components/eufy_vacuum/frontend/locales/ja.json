@@ -4,6 +4,7 @@
       "vacuum": "掃除",
       "mop": "水拭き",
       "vacuum_mop": "掃除と水拭き",
+      "vacuum_then_mop": "掃除してから水拭き",
       "vacuum_and_mop": "掃除と水拭き",
       "vacuum_plus_mop": "掃除と水拭き",
       "mop_and_vacuum": "掃除と水拭き"

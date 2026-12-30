@@ -4,6 +4,7 @@
       "vacuum": "كنس",
       "mop": "مسح",
       "vacuum_mop": "كنس ومسح",
+      "vacuum_then_mop": "كنس ثم مسح",
       "vacuum_and_mop": "كنس ومسح",
       "vacuum_plus_mop": "كنس ومسح",
       "mop_and_vacuum": "كنس ومسح"

@@ -76,6 +76,7 @@
       "vacuum": "Vacuum",  // clean mode: suction only
       "mop": "Mop",  // clean mode: mop only
       "vacuum_mop": "Vacuum and mop",
+      "vacuum_then_mop": "Vacuum, then mop",  // clean mode: the device does a vacuum pass then a mop pass in ONE run (Dreame GLOBAL select only — the per-room wire has no slot for it). Same words as the framework run profile of the same name, which composes two phases instead; to a user they are the same idea.
       "vacuum_and_mop": "Vacuum and mop",  // alias: stored profiles use the display-string form "Vacuum and mop" (slug vacuum_and_mop), not the vacuum_mop code
       "vacuum_plus_mop": "Vacuum and mop",  // alias of vacuum_mop: stored spelling "Vacuum plus mop"
       "mop_and_vacuum": "Vacuum and mop"  // alias of vacuum_mop: stored spelling "Mop and vacuum"
