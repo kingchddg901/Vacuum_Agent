@@ -25,6 +25,7 @@ from __future__ import annotations
 from ..profiles.room_profiles import may_wet_floor
 
 import logging
+from collections.abc import Awaitable, Callable
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.core import callback
@@ -172,6 +173,218 @@ class DispatchManager:
             return None
         return st.state
 
+    # ------------------------------------------------------------------ #
+    # GLOBAL-SETTINGS MODE (Dreame's customized-cleaning gate)
+    #
+    # `switch.<obj>_customized_cleaning` is not a feature toggle, it is the device's MODE
+    # SELECTOR, and the two modes are mutually exclusive at the entity level:
+    #
+    #   ON   per-room entities carry the settings; the global selects go `unavailable`,
+    #        and the integration RAISES `unavailable_with_customized_cleaning` if you try
+    #        to set one. The saved per-room store is what a run uses (`settings_write`).
+    #   OFF  the global selects are settable and are what the run uses; the per-room store
+    #        is still WRITEABLE (its service has no such guard) but the device never reads
+    #        it -- which is why a per-room write with the gate off is silently inert.
+    #
+    # These four helpers are the pieces of running in the OTHER mode. A zone composes all
+    # of them (snapshot -> flip -> apply -> execute -> restore at completion) because a
+    # zone has no rooms and can only ever be a global clean. A room or phased run composes
+    # a SUBSET: it follows the gate rather than flipping it, so it never snapshots the gate
+    # itself, and a phased run applies per phase while restoring once at JOB end -- the
+    # robot docks between phases, so a per-phase restore would thrash.
+    # ------------------------------------------------------------------ #
+
+    def _global_settings_plan(
+        self,
+        *,
+        vacuum_entity_id: str,
+        gp: dict[str, Any],
+        settings: dict[str, str],
+    ) -> tuple[list[dict[str, Any]], str]:
+        """Resolve each CHOSEN setting to an apply-plan, plus the gate switch's entity id.
+
+        A setting the caller did not choose is OMITTED, not defaulted: an empty plan means
+        "do not touch the device's globals at all", which is how a bare run keeps whatever
+        the owner last set. Each entry carries everything the apply/restore steps need, so
+        neither of them re-reads the declaration.
+        """
+        obj = vacuum_entity_id.split(".", 1)[1]  # "vacuum.robin" -> "robin"
+        gate_eid = f"switch.{obj}_{gp['gate_switch_suffix']}"
+
+        plan: list[dict[str, Any]] = []
+        for s in (gp.get("settings") or []):
+            key = s.get("key")
+            val = settings.get(key) if key else None
+            if val in (None, ""):
+                continue
+            eid = f"{s.get('domain', 'select')}.{obj}_{s['entity_suffix']}"
+            plan.append({
+                "key": key,
+                "dom": s.get("domain", "select"),
+                "svc": s.get("service", "select_option"),
+                "vf": s.get("value_field", "option"),
+                "eid": eid,
+                "wire": (s.get("value_map") or {}).get(val, val),
+            })
+        return plan, gate_eid
+
+    def _snapshot_global_settings(
+        self,
+        *,
+        plan: list[dict[str, Any]],
+        gate_eid: str | None,
+    ) -> str | None:
+        """Record the prior value of every planned global (and of the gate) IN the plan.
+
+        Called BEFORE any change -- this is the target of the restore. A phased run calls
+        it ONCE for the whole job: calling it again before a later phase would capture the
+        PREVIOUS PHASE's values and restore the owner to a setting they never chose.
+
+        Pass ``gate_eid=None`` when the caller follows the gate rather than flipping it;
+        the return is then None and the restore leaves the gate alone.
+        """
+        for p in plan:
+            p["prior"] = self._state_or_none(p["eid"])      # may be None while gated
+        return self._state_or_none(gate_eid) if gate_eid else None
+
+    async def _apply_global_settings(
+        self,
+        *,
+        vacuum_entity_id: str,
+        plan: list[dict[str, Any]],
+        label: str = "zone",
+    ) -> None:
+        """Set the planned globals, then READ THEM BACK -- raise rather than clean with
+        settings that did not take.
+
+        The read-back is the forward path's only protection: `async_call` does not raise
+        when a select refuses an option or the entity is missing, so without it a refused
+        water setting would be indistinguishable from an accepted one. Raises ValueError
+        naming every mismatch; the CALLER restores, because only the caller knows whether
+        the device was flipped and whether a later phase still needs the values.
+        """
+        hass = self._manager.hass
+        for p in plan:
+            await hass.services.async_call(
+                p["dom"], p["svc"], {"entity_id": p["eid"], p["vf"]: p["wire"]}, blocking=True
+            )
+        mismatches = [
+            f"{p['key']} ({p['eid']}={self._state_or_none(p['eid'])!r}, wanted {p['wire']!r})"
+            for p in plan
+            if not _values_match(self._state_or_none(p["eid"]), p["wire"])
+        ]
+        if mismatches:
+            raise ValueError(
+                f"{vacuum_entity_id}: {label} settings did not take — refusing to clean with "
+                f"unconfirmed settings: {'; '.join(mismatches)}"
+            )
+
+    async def _restore_global_settings(
+        self,
+        *,
+        plan: list[dict[str, Any]],
+        gate_prior: str | None,
+        gate_eid: str | None,
+        label: str = "zone",
+    ) -> None:
+        """Put the globals back, then the gate LAST (re-gating them).
+
+        A MISSING TARGET MUST SAY SO -- the #51 shape, restore side. Neither `except`
+        below could ever see the most likely failure on a localized or renamed install,
+        because `hass.services.async_call` does NOT raise when the entity does not exist:
+        it collects the id and logs a warning of its own. [GPC-6d] proves exactly that for
+        this same call. So the restore no-opped, `except Exception` never ran, and the
+        user's prior settings were dropped in silence -- the forward path is covered by the
+        read-back in `_apply_global_settings`, but nothing reads back the RESTORE.
+
+        Still best-effort: a missing target is reported and skipped, never raised. Losing
+        the restore must not also lose the run.
+        """
+        hass = self._manager.hass
+        for p in plan:
+            if p.get("prior") is not None:
+                if hass.states.get(p["eid"]) is None:
+                    _LOGGER.warning(
+                        "%s restore: %s no longer exists -- %r was NOT restored, so the "
+                        "device keeps the %s's %s setting",
+                        label, p["eid"], p["prior"], label, p["key"],
+                    )
+                    continue
+                try:
+                    await hass.services.async_call(
+                        p["dom"], p["svc"], {"entity_id": p["eid"], p["vf"]: p["prior"]},
+                        blocking=True,
+                    )
+                except Exception:  # noqa: BLE001 - best-effort restore
+                    _LOGGER.warning(
+                        "%s restore: %s -> %r failed", label, p["eid"], p["prior"], exc_info=True
+                    )
+        if gate_prior == "on" and gate_eid:
+            if hass.states.get(gate_eid) is None:
+                _LOGGER.warning(
+                    "%s restore: %s no longer exists -- the settings gate was left OFF, so "
+                    "the device's globals stay un-regated until it is switched back on",
+                    label, gate_eid,
+                )
+                return
+            try:
+                await hass.services.async_call(
+                    "switch", "turn_on", {"entity_id": gate_eid}, blocking=True
+                )
+            except Exception:  # noqa: BLE001
+                _LOGGER.warning("%s restore: re-enabling %s failed", label, gate_eid, exc_info=True)
+
+    def _arm_global_settings_restore(
+        self,
+        *,
+        vacuum_entity_id: str,
+        restore: Callable[[], Awaitable[None]],
+    ) -> None:
+        """Fire ``restore`` the first time the robot goes done AFTER it has actually run.
+
+        Only after a cleaning/returning state does a return to docked/idle count as "done",
+        so the restore never fires on the pre-clean docked state. If the run never starts
+        or HA restarts mid-clean, the device is left in the other mode (a known edge).
+        """
+        hass = self._manager.hass
+        started = {"v": False}
+        holder: dict[str, Any] = {"unsub": None}
+
+        @callback
+        def _on_state(event: Any) -> None:
+            new = event.data.get("new_state")
+            st = new.state if new is not None else None
+            if st in _ZONE_ACTIVE_STATES:
+                started["v"] = True
+                return
+            # THE TWO ARCS LEFT UNCOVERED IN THIS MODULE, classified 2026-11-07 rather than
+            # chased, and both are IDEMPOTENCY on a state callback:
+            #
+            #   the neither-branch   `_on_state` running for a state that is neither active
+            #                        nor done-after-started -- a `paused` tick mid-run, say.
+            #                        Reachable, and the guard is just "do nothing yet"; a
+            #                        test would assert that nothing happened, which every
+            #                        other assertion in the zone suite already implies on
+            #                        every tick that is not the completion.
+            #   unsub already None   the done state arriving while `unsub` is ALREADY None.
+            #                        Not reachable through `async_track_state_change_event`:
+            #                        the unsub removes the listener, so the callback cannot
+            #                        fire again. It protects against a RE-ENTRANT
+            #                        invocation, which this subscription does not produce --
+            #                        defensive, and the cheap half of not scheduling two
+            #                        restores.
+            #
+            # Both are kept. Neither is worth a test that would pass for a reason other than
+            # the one it names -- which is exactly what happened to two tests written for the
+            # slug/id guards above (see that comment).
+            if started["v"] and st in _ZONE_DONE_STATES:
+                if holder["unsub"] is not None:
+                    holder["unsub"]()
+                    holder["unsub"] = None
+                hass.async_create_task(restore())
+
+        holder["unsub"] = async_track_state_change_event(hass, [vacuum_entity_id], _on_state)
+
     async def _dispatch_zone_with_global_precall(
         self,
         *,
@@ -191,27 +404,15 @@ class DispatchManager:
         switch): ON makes the global selects ``unavailable``, so it is flipped OFF for the
         run and restored after. Moves the robot — same chokepoint discipline as
         ``_dispatch_clean_payload`` / ``dispatch_goto``.
+
+        THE ONLY CALLER THAT FLIPS. A room or phased run FOLLOWS the gate instead (the owner's
+        chosen mode is respected, and a per-room run is only meaningful with it ON), so it
+        composes the same helpers without the flip. See ``_apply_run_global_settings``.
         """
         hass = self._manager.hass
-        obj = vacuum_entity_id.split(".", 1)[1]  # "vacuum.robin" -> "robin"
-        gate_eid = f"switch.{obj}_{gp['gate_switch_suffix']}"
-
-        # Resolve each CHOSEN setting to an apply-plan (domain/service/entity/value_field/wire).
-        plan: list[dict[str, Any]] = []
-        for s in (gp.get("settings") or []):
-            key = s.get("key")
-            val = settings.get(key) if key else None
-            if val in (None, ""):
-                continue
-            eid = f"{s.get('domain', 'select')}.{obj}_{s['entity_suffix']}"
-            plan.append({
-                "key": key,
-                "dom": s.get("domain", "select"),
-                "svc": s.get("service", "select_option"),
-                "vf": s.get("value_field", "option"),
-                "eid": eid,
-                "wire": (s.get("value_map") or {}).get(val, val),
-            })
+        plan, gate_eid = self._global_settings_plan(
+            vacuum_entity_id=vacuum_entity_id, gp=gp, settings=settings,
+        )
 
         # No settings chosen → nothing to pre-set: just run the bare zone (the device keeps
         # its current globals). No gate flip, no restore.
@@ -220,52 +421,12 @@ class DispatchManager:
             return
 
         # Snapshot BEFORE any change — the target of the restore-at-completion.
-        gate_prior = self._state_or_none(gate_eid)          # "on" / "off" / None
-        for p in plan:
-            p["prior"] = self._state_or_none(p["eid"])      # may be None while gated
-
-        async def _apply(dom: str, svc: str, eid: str, vf: str, value: Any) -> None:
-            await hass.services.async_call(dom, svc, {"entity_id": eid, vf: value}, blocking=True)
+        gate_prior = self._snapshot_global_settings(plan=plan, gate_eid=gate_eid)
 
         async def _restore() -> None:
-            # Globals FIRST (while still ungated), then the gate LAST (re-gates them).
-            #
-            # A MISSING TARGET MUST SAY SO -- the #51 shape, restore side. Neither
-            # `except` below could ever see the most likely failure on a localized or
-            # renamed install, because `hass.services.async_call` does NOT raise when
-            # the entity does not exist: it collects the id and logs a warning of its
-            # own. [GPC-6d] proves exactly that for this same call. So the restore
-            # no-opped, `except Exception` never ran, and the user's prior settings were
-            # dropped in silence -- the forward path is covered by the read-back below,
-            # but nothing reads back the RESTORE.
-            #
-            # Still best-effort: a missing target is reported and skipped, never raised.
-            # Losing the restore must not also lose the run.
-            for p in plan:
-                if p.get("prior") is not None:
-                    if hass.states.get(p["eid"]) is None:
-                        _LOGGER.warning(
-                            "zone restore: %s no longer exists -- %r was NOT restored, so the "
-                            "device keeps the zone's %s setting",
-                            p["eid"], p["prior"], p["key"],
-                        )
-                        continue
-                    try:
-                        await _apply(p["dom"], p["svc"], p["eid"], p["vf"], p["prior"])
-                    except Exception:  # noqa: BLE001 - best-effort restore
-                        _LOGGER.warning("zone restore: %s -> %r failed", p["eid"], p["prior"], exc_info=True)
-            if gate_prior == "on":
-                if hass.states.get(gate_eid) is None:
-                    _LOGGER.warning(
-                        "zone restore: %s no longer exists -- the settings gate was left OFF, so "
-                        "the device's globals stay un-regated until it is switched back on",
-                        gate_eid,
-                    )
-                    return
-                try:
-                    await hass.services.async_call("switch", "turn_on", {"entity_id": gate_eid}, blocking=True)
-                except Exception:  # noqa: BLE001
-                    _LOGGER.warning("zone restore: re-enabling %s failed", gate_eid, exc_info=True)
+            await self._restore_global_settings(
+                plan=plan, gate_prior=gate_prior, gate_eid=gate_eid, label="zone",
+            )
 
         # 1. Flip the gate OFF so the globals become settable.
         if gate_prior == "on":
@@ -274,20 +435,11 @@ class DispatchManager:
         # 2. Bulk-set the chosen globals, then 3. READ BACK — refuse (and restore) on mismatch,
         #    rather than clean with settings that did not take.
         try:
-            for p in plan:
-                await _apply(p["dom"], p["svc"], p["eid"], p["vf"], p["wire"])
-            mismatches = [
-                f"{p['key']} ({p['eid']}={self._state_or_none(p['eid'])!r}, wanted {p['wire']!r})"
-                for p in plan
-                if not _values_match(self._state_or_none(p["eid"]), p["wire"])
-            ]
-            if mismatches:
-                await _restore()
-                raise ValueError(
-                    f"{vacuum_entity_id}: zone settings did not take — refusing to clean with "
-                    f"unconfirmed settings: {'; '.join(mismatches)}"
-                )
+            await self._apply_global_settings(
+                vacuum_entity_id=vacuum_entity_id, plan=plan, label="zone",
+            )
         except ValueError:
+            await _restore()
             raise
         except Exception:
             await _restore()  # any set/readback failure: put the device back before propagating
@@ -297,44 +449,10 @@ class DispatchManager:
         # ENFV9F37 sibling: THIS LINE MOVES A ROBOT.
         await hass.services.async_call(zone_domain, zone_service, zone_data, blocking=True)
 
-        # 5. Arm restore-at-completion. Only after the robot ACTUALLY starts (a cleaning/
-        #    returning state) does a return to docked/idle count as "done" — so the restore
-        #    never fires on the pre-clean docked state. If the run never starts or HA restarts
-        #    mid-clean, the device is left in global mode (a known edge, logged).
-        started = {"v": False}
-        holder: dict[str, Any] = {"unsub": None}
-
-        @callback
-        def _on_state(event: Any) -> None:
-            new = event.data.get("new_state")
-            st = new.state if new is not None else None
-            if st in _ZONE_ACTIVE_STATES:
-                started["v"] = True
-                return
-            # THE TWO ARCS LEFT UNCOVERED IN THIS MODULE, classified 2026-11-07 rather than
-            # chased, and both are IDEMPOTENCY on a state callback:
-            #
-            #   314->exit   `_on_state` running for a state that is neither active nor
-            #               done-after-started -- a `paused` tick mid-zone, say. Reachable, and
-            #               the guard is just "do nothing yet"; a test would assert that nothing
-            #               happened, which every other assertion in the zone suite already
-            #               implies on every tick that is not the completion.
-            #   315->318    the done state arriving while `unsub` is ALREADY None. Not reachable
-            #               through `async_track_state_change_event`: the unsub removes the
-            #               listener, so the callback cannot fire again. It protects against a
-            #               RE-ENTRANT invocation, which this subscription does not produce --
-            #               defensive, and the cheap half of not scheduling two restores.
-            #
-            # Both are kept. Neither is worth a test that would pass for a reason other than
-            # the one it names -- which is exactly what happened to two tests written for the
-            # slug/id guards above (see that comment).
-            if started["v"] and st in _ZONE_DONE_STATES:
-                if holder["unsub"] is not None:
-                    holder["unsub"]()
-                    holder["unsub"] = None
-                hass.async_create_task(_restore())
-
-        holder["unsub"] = async_track_state_change_event(hass, [vacuum_entity_id], _on_state)
+        # 5. Arm restore-at-completion.
+        self._arm_global_settings_restore(
+            vacuum_entity_id=vacuum_entity_id, restore=_restore,
+        )
 
     @staticmethod
     def _check_zone_bounds(

@@ -37,6 +37,10 @@ was a declared-but-unwired gap at some point:
         ONE run. Also pins the SAFETY property the token's spelling buys (it folds to
         vacuum_mop, so may_wet_floor is True) and the i18n keys, which nothing else
         covers -- AVK-1 walks the EUFY alias maps only.
+[DAC-12] zone.global_precall and dispatch.global_settings are the SAME OBJECT, and the
+        schema declares the latter. The axes belong to the DEVICE, so one spec serves
+        both; only the behaviour differs (a zone flips the gate, a run follows it).
+        BITE: copy the dict instead of sharing it, or drop the dispatch declaration.
 """
 
 from __future__ import annotations
@@ -262,3 +266,42 @@ def test_zone_global_mode_offers_the_fourth_mode(dreame_config):
         )
         checked += 1
     assert checked == 17, f"expected 17 translated packs, checked {checked}"
+
+
+def test_global_settings_spec_has_one_owner(dreame_config):
+    """[DAC-12] One spec, two consumers, declared in the schema.
+
+    `switch.customized_cleaning` is the device's MODE SELECTOR and the modes are mutually
+    exclusive, so the GLOBAL axes are a property of the device rather than of what is being
+    cleaned. A zone reads them because it has no rooms and can only ever be a global clean;
+    a room or phased run reads them when the owner has put the device in global mode. Two
+    copies of that list would drift the way a copied vocabulary always does -- and the
+    drift would be invisible, because each surface would keep working on its own copy.
+
+    What differs between the two is BEHAVIOUR, and that lives in code: the zone FLIPS the
+    gate off and restores at completion; a run FOLLOWS the gate.
+    """
+    from custom_components.eufy_vacuum.adapters.dreame import vocabulary
+
+    zone_spec = dreame_config["zone"]["global_precall"]
+    run_spec = dreame_config["dispatch"]["global_settings"]
+
+    # The SAME object, not merely equal -- equality would pass on the day someone copies it.
+    assert zone_spec is run_spec
+    assert zone_spec is vocabulary.GLOBAL_SETTINGS
+    assert zone_spec["gate_switch_suffix"] == "customized_cleaning"
+    assert [s["key"] for s in zone_spec["settings"]] == ["mode", "suction", "route", "water"]
+
+    # Every axis names a GLOBAL entity, never a per-room one: a `room_` suffix here would
+    # aim the apply at an entity that goes unavailable in exactly the mode this runs in.
+    for s in zone_spec["settings"]:
+        assert "room_" not in s["entity_suffix"], s
+
+    # The schema must DECLARE it. An undeclared key is absent from ADAPTER-CONFIG.generated
+    # and from every contract walk -- which is how global_precall itself went undocumented
+    # (it lives inside zone's explicitly opaque interior).
+    from custom_components.eufy_vacuum.adapters.config_schema import ADAPTER_CONFIG_SCHEMA
+
+    dispatch_fields = ADAPTER_CONFIG_SCHEMA["dispatch"]["fields"]
+    assert "global_settings" in dispatch_fields
+    assert dispatch_fields["global_settings"]["required"] is False

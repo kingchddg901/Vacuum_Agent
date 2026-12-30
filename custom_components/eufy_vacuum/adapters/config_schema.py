@@ -1542,6 +1542,39 @@ ADAPTER_CONFIG_SCHEMA: dict[str, dict] = {
                     "(every brand but Dreame)."
                 ),
             },
+            "global_settings": {
+                "type": "dict",
+                "required": False,
+                "description": (
+                    "The device's GLOBAL settings axes, for a brand whose per-room and "
+                    "global settings are MUTUALLY EXCLUSIVE MODES rather than layers "
+                    "(Dreame: switch.<obj>_customized_cleaning is the mode selector — ON "
+                    "puts the settings on the per-room entities and makes the global "
+                    "selects `unavailable`; OFF makes them settable and they are what the "
+                    "run uses). The FOURTH pre-dispatch shape, and the only one that is a "
+                    "MODE rather than a push: global_pre_calls sends one global scalar per "
+                    "run derived from the rooms, per_room_live_settings sends one entity "
+                    "write per room mid-run, settings_write sends one bulk per-room array "
+                    "— all three ADD to whatever mode the device is in, while this one "
+                    "says which mode the run reads from. Shape: {'gate_switch_suffix' (the "
+                    "mode switch, as switch.<obj>_<suffix>), 'restore_gate', 'settings': "
+                    "[{'key' (the card's axis name: mode/suction/route/water), 'label', "
+                    "'entity_suffix' (the GLOBAL entity, as <domain>.<obj>_<suffix>), "
+                    "'options' [{value,label}], optional 'value_map' (canonical->wire), "
+                    "optional 'domain'/'service'/'value_field' (default "
+                    "select/select_option/option; a NUMBER-backed axis declares "
+                    "number/set_value/value), optional 'default'}]}. THE SAME OBJECT is "
+                    "normally also declared as zone.global_precall — the axes are a "
+                    "property of the device, not of what is being cleaned; only the "
+                    "BEHAVIOUR differs, and that lives in code. A zone FLIPS the gate off "
+                    "for the run and restores at completion (it has no rooms, so it is "
+                    "always a global clean); a room or phased run FOLLOWS the gate, and a "
+                    "phased run applies per phase while restoring once at JOB end, because "
+                    "the robot docks between phases. Every apply READS BACK and refuses "
+                    "rather than cleaning with settings that did not take. Absent = this "
+                    "brand has no global-settings mode (every brand but Dreame)."
+                ),
+            },
             "per_room_live_settings": {
                 "type": "list[dict]",
                 "required": False,

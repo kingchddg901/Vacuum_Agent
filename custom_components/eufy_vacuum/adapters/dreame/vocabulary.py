@@ -171,6 +171,55 @@ GLOBAL_CLEAN_MODE_VALUE_MAP: dict[str, str] = {
     "vacuum_then_mop": "mopping_after_sweeping",
 }
 
+#: THE GLOBAL SETTINGS SPEC -- one owner, two consumers, deliberately the SAME OBJECT.
+#:
+#: ``switch.<obj>_customized_cleaning`` is the device's MODE SELECTOR, not a feature gate,
+#: and the modes are mutually exclusive at the entity level: ON puts the settings on the
+#: per-room entities and makes these global selects ``unavailable`` (the integration raises
+#: ``unavailable_with_customized_cleaning`` if you set one anyway); OFF makes them settable
+#: and they are what the run uses.
+#:
+#: Read by BOTH ``zone.global_precall`` and ``dispatch.global_settings``, because the axes
+#: are a property of the DEVICE, not of what is being cleaned. What differs is the
+#: behaviour around them, and that lives in code, not here:
+#:   * a ZONE has no rooms, so it can only ever be a global clean -- it FLIPS the gate off
+#:     for the run and restores at completion (``_dispatch_zone_with_global_precall``).
+#:   * a ROOM or PHASED run FOLLOWS the gate instead. The owner's chosen mode is respected:
+#:     gate ON keeps the per-room store (``settings_write``), gate OFF applies these.
+#: Pinned by [DAC-12]; keep it one object, or the two surfaces drift the way a copied
+#: vocabulary always does.
+GLOBAL_SETTINGS: dict = {
+    "gate_switch_suffix": "customized_cleaning",
+    "restore_gate": True,
+    "settings": [
+        {"key": "mode", "label": "Mode", "entity_suffix": "cleaning_mode",
+         # GLOBAL list, not the per-room one: this select carries a fourth mode the
+         # segment wire cannot ("Vacuum, then mop" = the device sequencing a vacuum pass
+         # then a mop pass in ONE run). See the note above those constants.
+         "options": GLOBAL_CLEAN_MODE_OPTIONS,
+         "value_map": GLOBAL_CLEAN_MODE_VALUE_MAP, "default": "vacuum"},
+        {"key": "suction", "label": "Suction", "entity_suffix": "suction_level",
+         "options": FAN_SPEED_OPTIONS, "default": "standard"},
+        {"key": "route", "label": "Route", "entity_suffix": "cleaning_route",
+         # FOUR wide, like mode: the global route axis outgrew the three-wide per-room
+         # CLEAN_INTENSITY_OPTIONS, which is why this is hand-declared rather than reused.
+         "options": [
+             {"value": "quick", "label": "Quick"},
+             {"value": "standard", "label": "Standard"},
+             {"value": "intensive", "label": "Intensive"},
+             {"value": "deep", "label": "Deep"},
+         ], "default": "standard"},
+        # Water is the FINE global wetness (number.<obj>_wetness_level, 1..32), the app's
+        # "Mop Wetness" slider — NOT the coarse water_volume. The 3 card states fold to
+        # representative points on the scale.
+        {"key": "water", "label": "Water", "entity_suffix": "wetness_level",
+         "domain": "number", "service": "set_value", "value_field": "value",
+         "options": WATER_LEVEL_OPTIONS,
+         "value_map": {"slightly_dry": 8, "moist": 16, "wet": 27},
+         "default": "moist"},
+    ],
+}
+
 #: ``select.robin_room_N_cleaning_route``.
 #:
 #: Declared as clean_intensity and NOT as path_type. The schema is explicit that

@@ -376,36 +376,11 @@ def register_dreame_adapter_for_vacuum(
             # tokens ARE the select options so identity; water → a wetness_level int). BEFORE
             # execute the sequence snapshots each entity's current value + the gate, and RIGHT
             # AT ZONE COMPLETION restores them (so a zone clean never persists its settings).
-            "global_precall": {
-                "gate_switch_suffix": "customized_cleaning",
-                "restore_gate": True,
-                "settings": [
-                    # GLOBAL list, not the per-room one: this select carries a fourth mode
-                    # the segment wire cannot ("Vacuum, then mop" = the device sequencing a
-                    # vacuum pass then a mop pass in ONE run). See vocabulary's note on why
-                    # the two pairs are separate and why the token spells both verbs.
-                    {"key": "mode", "label": "Mode", "entity_suffix": "cleaning_mode",
-                     "options": vocabulary.GLOBAL_CLEAN_MODE_OPTIONS,
-                     "value_map": vocabulary.GLOBAL_CLEAN_MODE_VALUE_MAP, "default": "vacuum"},
-                    {"key": "suction", "label": "Suction", "entity_suffix": "suction_level",
-                     "options": vocabulary.FAN_SPEED_OPTIONS, "default": "standard"},
-                    {"key": "route", "label": "Route", "entity_suffix": "cleaning_route",
-                     "options": [
-                         {"value": "quick", "label": "Quick"},
-                         {"value": "standard", "label": "Standard"},
-                         {"value": "intensive", "label": "Intensive"},
-                         {"value": "deep", "label": "Deep"},
-                     ], "default": "standard"},
-                    # Water is the FINE global wetness (number.<obj>_wetness_level, 1..32),
-                    # the app's "Mop Wetness" slider — NOT the coarse water_volume. The 3
-                    # card states fold to representative points on the scale.
-                    {"key": "water", "label": "Water", "entity_suffix": "wetness_level",
-                     "domain": "number", "service": "set_value", "value_field": "value",
-                     "options": vocabulary.WATER_LEVEL_OPTIONS,
-                     "value_map": {"slightly_dry": 8, "moist": 16, "wet": 27},
-                     "default": "moist"},
-                ],
-            },
+            # THE SAME OBJECT the run/phase path reads as dispatch.global_settings — the
+            # axes belong to the device, so there is one spec. Only the BEHAVIOUR differs:
+            # a zone FLIPS the gate (it has no rooms, so it is always a global clean),
+            # while a room or phased run FOLLOWS it. [DAC-12] pins the sharing.
+            "global_precall": vocabulary.GLOBAL_SETTINGS,
         },
         "dispatch": {
             "template": "dreame_room_clean",
@@ -424,6 +399,13 @@ def register_dreame_adapter_for_vacuum(
             "clean_passes_field": None,
             "passes_max": 3,
             "passes_is_global": False,
+            # ── GLOBAL-MODE SETTINGS FOR A ROOM OR PHASED RUN ───────────────────────
+            # The SAME object as zone.global_precall: the axes belong to the device.
+            # Presence means "this brand has a global-settings mode a run can use", and
+            # the run FOLLOWS the gate rather than flipping it — gate ON keeps the
+            # per-room store below, gate OFF applies these. Read by
+            # dispatch/manager.py::_apply_run_global_settings.
+            "global_settings": vocabulary.GLOBAL_SETTINGS,
             # ── THE PER-ROOM SETTINGS WRITE (the real control surface) ──────────────
             # ONE bulk vacuum_set_custom_cleaning call, index-aligned INT arrays over
             # the queued rooms. The device honors every field regardless of the per-room
