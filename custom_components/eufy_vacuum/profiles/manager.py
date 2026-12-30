@@ -2191,6 +2191,11 @@ class ProfileManager:
         path_block_action: str | None = None,
         pause_timeout_minutes_override: int | None = None,
         strict_order: bool | None = None,
+        # MIRRORS _START_SELECTED_ROOMS_SCHEMA, for the reason the strict_order note further
+        # down records: a field added to the direct service and not here is reachable one way
+        # and silently dropped from a profile (ISSUE #50). Forwarded unchanged — a profile
+        # does not store globals, it passes the caller's through.
+        global_settings: dict | None = None,
     ) -> dict[str, Any]:
         """Apply one saved run profile and start it through the normal protected path.
 
@@ -2291,6 +2296,7 @@ class ProfileManager:
             path_block_action=path_block_action,
             pause_timeout_minutes_override=pause_timeout_minutes_override,
             strict_order=_strict_order,
+            global_settings=global_settings,
         )
         # start_selected_rooms POPS the stashed steps only deep in _build_effective_start_plan,
         # which it never reaches when it returns early (blocked / confirmation-required without a

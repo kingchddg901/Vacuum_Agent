@@ -7323,6 +7323,40 @@ class EufyVacuumManager:
             resolved_rooms=resolved_rooms,
         )
 
+    async def _apply_run_global_settings(
+        self,
+        *,
+        vacuum_entity_id: str,
+        settings: dict[str, Any] | None,
+        label: str = "run",
+    ) -> bool:
+        """Apply a run's chosen GLOBAL settings when the device is in global mode —
+        delegates to DispatchManager. Kept on the manager for the same reason as
+        _run_settings_write: the start path, jobs/phase_runner.py and the dispatch tests
+        reference it. FOLLOWS the customized-cleaning gate rather than flipping it, so it
+        is a no-op (False) while the gate is ON — there the per-room store owns the run.
+        See dispatch/manager.py::_apply_run_global_settings."""
+        return await self.dispatch._apply_run_global_settings(
+            vacuum_entity_id=vacuum_entity_id,
+            settings=settings,
+            label=label,
+        )
+
+    async def _restore_run_global_settings(
+        self,
+        *,
+        vacuum_entity_id: str,
+        label: str = "run",
+    ) -> None:
+        """Put the owner's globals back at JOB end — delegates to DispatchManager. No-op
+        when nothing was applied. JOB-scoped, never per phase: the robot docks between
+        phases, so a per-phase restore would thrash. See
+        dispatch/manager.py::_restore_run_global_settings."""
+        return await self.dispatch._restore_run_global_settings(
+            vacuum_entity_id=vacuum_entity_id,
+            label=label,
+        )
+
     async def maybe_advance_phase(
         self,
         *,
@@ -7400,6 +7434,7 @@ class EufyVacuumManager:
         path_block_action: str | None = None,
         pause_timeout_minutes_override: int | None = None,
         strict_order: bool = False,
+        global_settings: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         """Start selected rooms using the current queue/payload for one map.
 
@@ -7536,9 +7571,50 @@ class EufyVacuumManager:
             reuse_pushed_values=False,
         )
 
-        await self._dispatch_clean_payload(
-            vacuum_entity_id=vacuum_entity_id, payload=wire_payload
-        )
+        # GLOBAL-MODE SETTINGS. FOLLOWS the customized-cleaning gate rather than flipping
+        # it: a no-op while the gate is ON (the per-room store written just above owns the
+        # run), and the caller's chosen globals while it is OFF — which is the mode where
+        # that store is silently inert, because the device never reads it.
+        #
+        # ATOMIC RUNS ONLY, deliberately, until the phase runner carries this. A sequenced
+        # run DOCKS between phases, so "back at the dock" is not "job over" and the restore
+        # cannot be armed on it; applying without a sound restore would leave the job's
+        # settings on the device for the next clean the owner starts from the vendor app —
+        # exactly the failure recorded above. A phased caller is told, not silently served.
+        _applied_globals = False
+        if global_settings:
+            if len(start_plan.get("phases") or []) <= 1:
+                _applied_globals = await self._apply_run_global_settings(
+                    vacuum_entity_id=vacuum_entity_id, settings=global_settings,
+                )
+            else:
+                _LOGGER.warning(
+                    "global_settings ignored for %s: this is a SEQUENCED run (%d phases) and "
+                    "per-phase global settings are not wired yet; the run uses the device's "
+                    "current settings",
+                    vacuum_entity_id, len(start_plan.get("phases") or []),
+                )
+
+        try:
+            await self._dispatch_clean_payload(
+                vacuum_entity_id=vacuum_entity_id, payload=wire_payload
+            )
+        except Exception:
+            # The dispatch is the abort-prone step, and a half-started job must not keep
+            # the owner's device on this run's settings.
+            if _applied_globals:
+                await self._restore_run_global_settings(vacuum_entity_id=vacuum_entity_id)
+            raise
+
+        if _applied_globals:
+            # Restore when the robot actually finishes — the same armed listener the zone
+            # flip uses. Sound here precisely BECAUSE this branch is atomic-only.
+            self.dispatch._arm_global_settings_restore(
+                vacuum_entity_id=vacuum_entity_id,
+                restore=lambda: self._restore_run_global_settings(
+                    vacuum_entity_id=vacuum_entity_id,
+                ),
+            )
 
         # Attach the phase sequence only for a genuine sequenced job (>1 phase).
         # An ATOMIC job leaves the phase keys absent, keeping the active-job snapshot

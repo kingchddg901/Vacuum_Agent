@@ -1191,6 +1191,22 @@ start_selected_rooms:
           max: 1440
           step: 1
           mode: box
+    global_settings:
+      name: Global settings
+      description: >-
+        Settings for a vacuum whose per-room and global settings are mutually exclusive
+        MODES rather than layers (Dreame). Applied only while that vacuum's
+        customised-cleaning switch is OFF — the mode in which the saved per-room settings
+        are ignored by the device. A map of canonical tokens, e.g.
+        {mode: vacuum_then_mop, suction: turbo}; omitted keys keep the device's current
+        value, and the values are read back before the run starts, which refuses rather
+        than cleaning with settings that did not take. Whatever was there before is put
+        back when the run ends. Ignored, with a warning, on a sequenced run (strict order
+        or a phased profile) and on every brand without a global-settings mode.
+      required: false
+      example: '{"mode": "vacuum_then_mop", "suction": "turbo"}'
+      selector:
+        object: {}
 
 start_zone_clean:
   name: Start zone clean
@@ -1342,6 +1358,22 @@ start_run_profile:
       required: false
       selector:
         boolean: {}
+    global_settings:
+      name: Global settings
+      description: >-
+        Settings for a vacuum whose per-room and global settings are mutually exclusive
+        MODES rather than layers (Dreame). Applied only while that vacuum's
+        customised-cleaning switch is OFF — the mode in which the saved per-room settings
+        are ignored by the device. A map of canonical tokens, e.g.
+        {mode: vacuum_then_mop, suction: turbo}; omitted keys keep the device's current
+        value, and the values are read back before the run starts, which refuses rather
+        than cleaning with settings that did not take. Whatever was there before is put
+        back when the run ends. Ignored, with a warning, on a sequenced run (strict order
+        or a phased profile) and on every brand without a global-settings mode.
+      required: false
+      example: '{"mode": "vacuum_then_mop", "suction": "turbo"}'
+      selector:
+        object: {}
     confirm_reduced_run:
       name: Confirm reduced run
       description: Explicitly allow a reduced run to start when the preflight would otherwise require confirmation.

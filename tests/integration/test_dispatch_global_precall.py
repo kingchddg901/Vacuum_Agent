@@ -72,6 +72,24 @@ cannot carry that weight on the water entry.
 [GPC-25] the off-fallback walk finding NO candidate: the call still goes out carrying
         'off' to a select that has no 'off'. Pins today's behaviour and NAMES the gap.
         Nothing shipped reaches it, so without this test the branch is only present.
+
+RUN-LEVEL GLOBAL SETTINGS (dispatch.global_settings) — a MODE, not a push. These FOLLOW
+the device's customized-cleaning gate instead of flipping it, which is what separates them
+from the zone path in test_dispatch_zone_clean.py.
+[RGS-1] gate OFF -> the chosen globals are pushed and read back; reports that a restore
+        is owed.
+[RGS-2] gate ON -> NOTHING is pushed and no restore is owed. The per-room store owns that
+        mode and the global selects are `unavailable`, so a push would be refused anyway.
+[RGS-3] no dispatch.global_settings declared -> no calls at all (every brand but Dreame).
+[RGS-4] settings declared but none CHOSEN -> no calls; the device keeps what it holds.
+[RGS-5] a read-back mismatch RAISES rather than cleaning with settings that did not take.
+[RGS-6] THE SNAPSHOT IS JOB-SCOPED. A later phase re-applies over the FIRST apply's
+        priors, so the restore returns the owner's pre-JOB values -- not the previous
+        phase's. Re-snapshotting would "restore" a setting the owner never chose.
+[RGS-7] the restore POPS its state, so a second call (a cancel racing a finalize) is a
+        harmless no-op rather than a second write.
+[RGS-8] this path NEVER touches the gate. A zone flips it; a run must not, or it would
+        silently change the mode the owner selected.
 """
 
 from __future__ import annotations
@@ -1035,4 +1053,218 @@ async def test_off_fallback_when_the_select_shares_nothing_with_the_rank(hass, m
         "today the call still goes out carrying 'off' to a select that has no 'off' "
         "-- a silent no-op. If this assertion is ever changed, it is because the "
         "posture was decided, not because the test drifted"
+    )
+
+
+# --------------------------------------------------------------------------- #
+# RUN-LEVEL GLOBAL SETTINGS — dispatch.global_settings, following the gate
+# --------------------------------------------------------------------------- #
+
+_DVAC = "vacuum.robin"
+_GATE = "switch.robin_customized_cleaning"
+
+
+def _register_global_settings(hass, *, declare=True):
+    """A Dreame-shaped adapter carrying the REAL spec, not a hand-written stand-in.
+
+    Using vocabulary.GLOBAL_SETTINGS means these tests fail if the shipped spec stops
+    matching what the dispatch reads — a fixture of my own invention would encode my
+    assumption instead ([DAC-12] pins the spec's own shape).
+    """
+    from custom_components.eufy_vacuum.adapters.dreame import vocabulary
+
+    dispatch = {"template": "dreame_room_clean", "service_domain": "dreame_vacuum",
+                "service_name": "vacuum_clean_segment", "command": None,
+                "rooms_field": "segments"}
+    if declare:
+        dispatch["global_settings"] = vocabulary.GLOBAL_SETTINGS
+    register_adapter_config(_DVAC, {
+        "adapter_id": "dreame", "source": "code", "entities": {}, "dispatch": dispatch,
+    })
+
+
+def _global_entities(hass, *, gate="off", mode="sweeping", suction="standard",
+                     route="standard", wetness="16"):
+    hass.states.async_set(_DVAC, "docked")
+    hass.states.async_set(_GATE, gate)
+    hass.states.async_set("select.robin_cleaning_mode", mode)
+    hass.states.async_set("select.robin_suction_level", suction)
+    hass.states.async_set("select.robin_cleaning_route", route)
+    hass.states.async_set("number.robin_wetness_level", wetness)
+
+
+def _recording_services(hass, *, apply_to_state=True):
+    """Stub select/number/switch writes. They also UPDATE the state machine, because the
+    apply READS BACK — a stub that only records would make every apply raise, and the
+    tests would pass for the wrong reason."""
+    calls: list[tuple[str, dict]] = []
+
+    async def _select_option(call):
+        calls.append(("select_option", dict(call.data)))
+        if apply_to_state:
+            hass.states.async_set(call.data["entity_id"], call.data["option"])
+
+    async def _set_value(call):
+        calls.append(("set_value", dict(call.data)))
+        if apply_to_state:
+            hass.states.async_set(call.data["entity_id"], str(call.data["value"]))
+
+    async def _switch(call):
+        calls.append(("switch", dict(call.data)))
+
+    hass.services.async_register("select", "select_option", _select_option)
+    hass.services.async_register("number", "set_value", _set_value)
+    hass.services.async_register("switch", "turn_on", _switch)
+    hass.services.async_register("switch", "turn_off", _switch)
+    return calls
+
+
+async def test_rgs1_gate_off_applies_and_owes_a_restore(hass, manager):
+    """[RGS-1]"""
+    _register_global_settings(hass)
+    _global_entities(hass, gate="off")
+    calls = _recording_services(hass)
+
+    applied = await manager._apply_run_global_settings(
+        vacuum_entity_id=_DVAC, settings={"mode": "vacuum_then_mop", "suction": "turbo"},
+    )
+    await hass.async_block_till_done()
+
+    assert applied is True
+    pushed = {c[1]["entity_id"]: c[1].get("option", c[1].get("value")) for c in calls}
+    assert pushed["select.robin_cleaning_mode"] == "mopping_after_sweeping"
+    assert pushed["select.robin_suction_level"] == "turbo"
+    # route/water were not chosen, so they are not touched at all
+    assert "select.robin_cleaning_route" not in pushed
+    assert "number.robin_wetness_level" not in pushed
+
+
+async def test_rgs2_gate_on_pushes_nothing(hass, manager):
+    """[RGS-2] The per-room store owns that mode. Pushing here would be the mirror of the
+    bug this exists to fix: writing settings the device will not read."""
+    _register_global_settings(hass)
+    _global_entities(hass, gate="on")
+    calls = _recording_services(hass)
+
+    applied = await manager._apply_run_global_settings(
+        vacuum_entity_id=_DVAC, settings={"mode": "vacuum_then_mop", "suction": "turbo"},
+    )
+    await hass.async_block_till_done()
+
+    assert applied is False
+    assert calls == []
+
+
+async def test_rgs3_no_declaration_no_calls(hass, manager):
+    """[RGS-3]"""
+    _register_global_settings(hass, declare=False)
+    _global_entities(hass, gate="off")
+    calls = _recording_services(hass)
+
+    assert await manager._apply_run_global_settings(
+        vacuum_entity_id=_DVAC, settings={"suction": "turbo"},
+    ) is False
+    await hass.async_block_till_done()
+    assert calls == []
+
+
+@pytest.mark.parametrize("chosen", [None, {}, {"suction": ""}, {"nosuchaxis": "x"}])
+async def test_rgs4_nothing_chosen_keeps_the_device_as_is(hass, manager, chosen):
+    """[RGS-4] Four ways to choose nothing, because an empty plan and an empty dict reach
+    the no-op by different lines and only one of them was obvious."""
+    _register_global_settings(hass)
+    _global_entities(hass, gate="off")
+    calls = _recording_services(hass)
+
+    assert await manager._apply_run_global_settings(
+        vacuum_entity_id=_DVAC, settings=chosen,
+    ) is False
+    await hass.async_block_till_done()
+    assert calls == []
+
+
+async def test_rgs5_readback_mismatch_raises(hass, manager):
+    """[RGS-5] The forward path's only protection: a select that refuses an option does
+    not raise, so without the read-back a refused setting is indistinguishable from an
+    accepted one."""
+    _register_global_settings(hass)
+    _global_entities(hass, gate="off")
+    _recording_services(hass, apply_to_state=False)   # the device ignores every write
+
+    with pytest.raises(ValueError, match="did not take"):
+        await manager._apply_run_global_settings(
+            vacuum_entity_id=_DVAC, settings={"suction": "turbo"},
+        )
+
+
+async def test_rgs6_the_snapshot_is_job_scoped_not_per_phase(hass, manager):
+    """[RGS-6] THE SUBTLE ONE.
+
+    A sequenced run applies its globals once per phase. If the snapshot were retaken
+    before phase 2 it would capture PHASE 1's values, and the restore would then put the
+    owner on a setting they never chose -- quiet, permanent, and indistinguishable from
+    a correct restore unless you look at the value.
+
+    Phase 1 takes suction to turbo, phase 2 to quiet; the restore must land on the
+    owner's original `standard`.
+    """
+    _register_global_settings(hass)
+    _global_entities(hass, gate="off", suction="standard")
+    calls = _recording_services(hass)
+
+    assert await manager._apply_run_global_settings(
+        vacuum_entity_id=_DVAC, settings={"suction": "turbo"}, label="phase",
+    ) is True
+    await hass.async_block_till_done()
+    assert hass.states.get("select.robin_suction_level").state == "turbo"
+
+    assert await manager._apply_run_global_settings(
+        vacuum_entity_id=_DVAC, settings={"suction": "quiet"}, label="phase",
+    ) is True
+    await hass.async_block_till_done()
+    assert hass.states.get("select.robin_suction_level").state == "quiet"
+
+    await manager._restore_run_global_settings(vacuum_entity_id=_DVAC)
+    await hass.async_block_till_done()
+
+    assert hass.states.get("select.robin_suction_level").state == "standard", (
+        "the restore used a later phase's value as the owner's -- the snapshot was retaken"
+    )
+
+
+async def test_rgs7_restore_is_idempotent(hass, manager):
+    """[RGS-7] A cancel racing a finalize must not write twice."""
+    _register_global_settings(hass)
+    _global_entities(hass, gate="off", suction="standard")
+    calls = _recording_services(hass)
+
+    await manager._apply_run_global_settings(
+        vacuum_entity_id=_DVAC, settings={"suction": "turbo"},
+    )
+    await hass.async_block_till_done()
+    await manager._restore_run_global_settings(vacuum_entity_id=_DVAC)
+    await hass.async_block_till_done()
+    before = len(calls)
+
+    await manager._restore_run_global_settings(vacuum_entity_id=_DVAC)
+    await hass.async_block_till_done()
+
+    assert len(calls) == before, "the second restore wrote again"
+
+
+async def test_rgs8_the_run_path_never_touches_the_gate(hass, manager):
+    """[RGS-8] A zone FLIPS the gate; a run must not. Flipping it here would change the
+    mode the owner selected, and the per-room settings they can see would stop applying."""
+    _register_global_settings(hass)
+    _global_entities(hass, gate="off", suction="standard")
+    calls = _recording_services(hass)
+
+    await manager._apply_run_global_settings(
+        vacuum_entity_id=_DVAC, settings={"suction": "turbo"},
+    )
+    await manager._restore_run_global_settings(vacuum_entity_id=_DVAC)
+    await hass.async_block_till_done()
+
+    assert [c for c in calls if c[0] == "switch"] == [], (
+        "the run path flipped the customized-cleaning gate"
     )

@@ -83,6 +83,17 @@ class DispatchManager:
         # restart forgets it and the next push is unconditional. Cleared per vacuum unless
         # the caller passes `reuse_pushed_values=True` (the phase runner, mid-job).
         self._pushed_pre_call_values: dict[tuple[str, str, str], str] = {}
+        # GLOBAL-MODE RESTORE, job-scoped, per vacuum. Set by the FIRST
+        # `_apply_run_global_settings` of a job and consumed by
+        # `_restore_run_global_settings` when the job ends. Holds the owner's values as
+        # they were BEFORE the job touched them: {vacuum: {eid: {dom,svc,vf,key,prior}}}.
+        #
+        # Why it is held here and not re-read per phase: a phased run applies its globals
+        # once PER PHASE, so a snapshot taken before phase 2 would capture phase 1's values
+        # and "restore" the owner to a setting they never chose. Same memory-only contract
+        # as `_pushed_pre_call_values` above — a restart forgets it, which leaves the device
+        # on the job's settings (logged, and the same known edge the zone flip has).
+        self._run_global_restore: dict[str, dict[str, dict[str, Any]]] = {}
 
     async def _dispatch_clean_payload(
         self,
@@ -384,6 +395,92 @@ class DispatchManager:
                 hass.async_create_task(restore())
 
         holder["unsub"] = async_track_state_change_event(hass, [vacuum_entity_id], _on_state)
+
+    async def _apply_run_global_settings(
+        self,
+        *,
+        vacuum_entity_id: str,
+        settings: dict[str, str] | None,
+        label: str = "run",
+    ) -> bool:
+        """Apply a ROOM or PHASED run's chosen global settings — FOLLOWING the gate.
+
+        Unlike a zone, this never flips: the owner's chosen mode is respected. Returns
+        True when values were actually pushed (so the caller knows a restore is owed).
+
+        NO-OP, returning False, in four cases, and the third is the whole point:
+          * the brand declares no ``dispatch.global_settings`` (every brand but Dreame);
+          * the caller chose nothing, so the device keeps whatever it holds;
+          * THE GATE IS ON (or unreadable) — the per-room store owns the run and the
+            global selects are ``unavailable``, so a push would be refused by the
+            integration anyway (``unavailable_with_customized_cleaning``). Writing them
+            here would be the mirror of the bug this exists to fix;
+          * nothing in the declared spec matched a chosen key.
+
+        The snapshot is taken on the FIRST apply of a job only; a later phase re-applies
+        over the same priors. READS BACK and raises rather than cleaning with settings
+        that did not take — the caller restores, because only it knows whether the job
+        has more phases to run.
+        """
+        cfg = (_get_adapter_config(vacuum_entity_id) or {}).get("dispatch", {})
+        gs = cfg.get("global_settings")
+        if not gs or not settings:
+            return False
+
+        plan, gate_eid = self._global_settings_plan(
+            vacuum_entity_id=vacuum_entity_id, gp=gs, settings=settings,
+        )
+        if not plan:
+            return False
+
+        gate = self._state_or_none(gate_eid)
+        if gate != "off":
+            _LOGGER.debug(
+                "%s global settings skipped for %s: %s is %r, so the per-room store owns "
+                "this run and the global selects are unavailable",
+                label, vacuum_entity_id, gate_eid, gate,
+            )
+            return False
+
+        held = self._run_global_restore.get(vacuum_entity_id)
+        if held is None:
+            # FIRST apply of this job: record the owner's values. gate_eid is NOT
+            # snapshotted — we did not flip it, so we must not put it back either.
+            self._snapshot_global_settings(plan=plan, gate_eid=None)
+            self._run_global_restore[vacuum_entity_id] = {
+                p["eid"]: {k: p[k] for k in ("dom", "svc", "vf", "key", "prior")}
+                for p in plan
+            }
+        else:
+            # A later phase: carry the JOB's priors rather than reading them now.
+            for p in plan:
+                p["prior"] = (held.get(p["eid"]) or {}).get("prior")
+
+        await self._apply_global_settings(
+            vacuum_entity_id=vacuum_entity_id, plan=plan, label=label,
+        )
+        return True
+
+    async def _restore_run_global_settings(
+        self,
+        *,
+        vacuum_entity_id: str,
+        label: str = "run",
+    ) -> None:
+        """Put the owner's globals back at JOB end. No-op when nothing was applied.
+
+        Job-scoped on purpose: the robot DOCKS between phases of a sequenced run, so a
+        per-phase restore would thrash the device back and forth and phase 2 would start
+        from the owner's values instead of its own. Pops the state, so a second call (a
+        cancel racing a finalize, say) is harmless.
+        """
+        held = self._run_global_restore.pop(vacuum_entity_id, None)
+        if not held:
+            return
+        plan = [{"eid": eid, **fields} for eid, fields in held.items()]
+        await self._restore_global_settings(
+            plan=plan, gate_prior=None, gate_eid=None, label=label,
+        )
 
     async def _dispatch_zone_with_global_precall(
         self,

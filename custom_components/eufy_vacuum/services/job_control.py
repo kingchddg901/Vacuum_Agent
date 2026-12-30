@@ -117,6 +117,10 @@ _START_SELECTED_ROOMS_SCHEMA = vol.Schema(
         # otherwise path-optimize and ignore the order. No-op for order-honoring
         # brands.
         vol.Optional("strict_order"): cv.boolean,
+        # anchor-sibling of start_run_profile's own copy below: a field added to one and not
+        # the other is reachable from the direct service and silently dropped from a profile,
+        # which is exactly what ISSUE #50 was.
+        vol.Optional("global_settings"): vol.Schema({cv.string: cv.string}),
     }
 )
 
@@ -138,6 +142,8 @@ _START_RUN_PROFILE_SCHEMA = vol.Schema(
         # silently dropped on a path-optimizing brand. Absent -> the profile's own saved
         # flag decides; passing it explicitly overrides the profile either way.
         vol.Optional("strict_order"): cv.boolean,
+        # Mirrors _START_SELECTED_ROOMS_SCHEMA (same reason as strict_order above).
+        vol.Optional("global_settings"): vol.Schema({cv.string: cv.string}),
     }
 )
 
