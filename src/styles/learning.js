@@ -683,7 +683,21 @@ export const learningStyles = `
     display: flex;
     align-items: center;
     gap: 6px;
+    /* flex-shrink:0 is RIGHT while these share a line with the body -- the body is what
+       should give. It is wrong once the banner has wrapped them onto a line of their
+       own, because there is nothing left to take the shortfall and the block simply
+       runs off the edge: measured 397px of actions inside a 336px banner in French,
+       +73px at 1.0x and +171px at the 1.3x OS font scale.
+
+       The note on the banner above describes this exact failure -- in French the label
+       is long and the actions could not fit at all, so the banner forced HORIZONTAL
+       OVERFLOW -- and then fixed the OTHER half of it. The wrap + basis stopped the body
+       starving; nothing ever made the actions themselves fit. max-width caps them at the
+       banner and wrap lets them use a second line rather than a wider one. */
     flex-shrink: 0;
+    flex-wrap: wrap;
+    max-width: 100%;
+    min-width: 0;
   }
 
   .evcc-incomplete-run-retry {
@@ -695,7 +709,12 @@ export const learningStyles = `
     font-size: 0.78rem;
     font-weight: 600;
     cursor: pointer;
-    white-space: nowrap;
+    /* NOT nowrap. This is the single widest thing in the banner -- French's
+       "Mettre en file les pieces manquees" against English's "Queue missed rooms" --
+       and a pill that cannot break its own text sets a floor no container can get
+       under. It stays on one line wherever it fits, which is every English case; it
+       takes a second line instead of a second viewport where it does not. */
+    white-space: normal;
     transition: background 0.15s ease, opacity 0.15s ease;
   }
 

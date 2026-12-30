@@ -25,6 +25,20 @@ export const savedZonesStyles = `
     gap: 10px;
     cursor: pointer;
     user-select: none;
+    /* WRAP. The selection badge is flex:0 0 auto and grows with its label: at the 1.3x
+       OS font scale it took 152px of a 308px header, leaving the title 115px, and
+       "enregistrees" does not fit in 115px. The title then overflowed by 61px and the
+       subtitle by 38px -- neither of which is a defect in the title or the subtitle.
+       Wrapping lets the text take its own line instead of whatever the badge leaves.
+
+       THE BASIS BELOW IS PART OF THIS, and the pair is not belt-and-braces. Ablated
+       against the banner gate alone the basis looked free -- 12 of 12 green without
+       it -- so it was nearly dropped. That gate only renders 360px mobile, which is
+       below any sane basis and therefore wraps either way; the basis earns its place
+       at DESKTOP width, where flex:1 1 auto lets this header wrap when it should not
+       and moved four gallery baselines. A null from a sample that cannot contain the
+       effect is not a null: wrap fixes the overflow, the basis confines the fix. */
+    flex-wrap: wrap;
   }
   .evcc-saved-zones-header:focus-visible {
     outline: 2px solid var(--evcc-accent, #4c9be8);
@@ -37,7 +51,9 @@ export const savedZonesStyles = `
     flex-direction: column;
     gap: 4px;
     min-width: 0;
-    flex: 1 1 auto;
+    /* A REAL BASIS, not auto -- see the wrap note on .evcc-saved-zones-header. With
+       auto this block wraps at desktop width too, which is not what the wrap is for. */
+    flex: 1 1 11rem;
   }
 
   .evcc-saved-zones-title {
@@ -67,19 +83,33 @@ export const savedZonesStyles = `
     flex: 0 0 auto;
     color: var(--evcc-text-muted);
     transition: transform 0.15s ease;
-    /* A SQUARE rotation target. The collapsed state rotates this glyph -90deg,
-       and a rotated box reports its ROTATED bounding rect — a 13px-wide, taller
-       span measured 20px once turned, pushing ~4px past the header's content
-       edge and reading as overflow to any layout probe. It was logged twice as
-       "cosmetic English subtitle overflow", which is not what it was: it is
-       locale-independent (identical in en and de) and has nothing to do with the
-       text. A square box rotates inside itself, so the footprint is invariant. */
+    /* A SQUARE rotation target, AND A CONTAINED GLYPH. The collapsed state rotates
+       this caret -90deg, so anything that spills the box vertically comes back as
+       HORIZONTAL overflow of the header.
+
+       The square box below was the first half of this fix and it works: the border
+       box is 1em x 1em and rotates inside itself, footprint invariant. It was not
+       enough, because the GLYPH is not the box. Measured 2026-12-30 in the pinned
+       image: the chevron's own scrollHeight is 22px inside a 16px-tall box, because
+       the font's line box for U+25BE exceeds 1em -- so 6px hung below the border box,
+       the rotation turned it sideways, and the header read +6px over. At the 1.3x OS
+       font scale it reads +8px, which is the same 1.375 ratio.
+
+       This is why it was logged THREE times as a cosmetic English subtitle overflow.
+       It is locale-independent (identical in en, de and fr) and has nothing to do
+       with any text: the previous note had that part exactly right and then fixed the
+       half that was already square. overflow:hidden is what actually contains it --
+       ablated three ways (rotation removed, this line, caret removed) and only these
+       take the header to 0, while removing the badge leaves it at 6. The ink of a
+       small centred triangle sits far inside 16px, so nothing visible is cut; that
+       was checked by screenshot, not assumed. */
     display: inline-flex;
     align-items: center;
     justify-content: center;
     width: 1em;
     height: 1em;
     line-height: 1;
+    overflow: hidden;
   }
   .evcc-saved-zones-chevron.is-collapsed {
     transform: rotate(-90deg);

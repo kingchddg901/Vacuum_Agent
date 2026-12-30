@@ -6283,7 +6283,20 @@ ${r}
     font-weight: var(--evcc-chip-font-weight, 500);
 
     line-height: 1;
-    white-space: nowrap;
+    /* A PILL THAT CANNOT BREAK ITS OWN TEXT SETS A FLOOR NO CONTAINER CAN GET UNDER,
+       and this card ships eighteen locales. nowrap was free in English and is not free
+       in French: "Confirmer l'annulation" measures 342px at 1.0x and 426px at the 1.3x
+       OS font scale, inside a 318px row, so .evcc-chips could not be made to fit by any
+       amount of wrapping on the PARENT -- which the row already does. Three of the four
+       remaining OpenDyslexic overflows were one chip each, in three different panels.
+
+       Ellipsis was the other option and is worse: it hides the label, and because this
+       probe skips anything with a non-visible overflow it would also have hidden the
+       defect from the gate. A chip that fits is pixel-identical to before -- every
+       English baseline is unchanged -- and one that does not takes a second line.
+       line-height stays 1 deliberately: changing it would move every chip in the card,
+       not just the ones that wrap. */
+    white-space: normal;
     font-family: inherit;
 
     transition:
@@ -10663,6 +10676,20 @@ ${la}
     gap: 10px;
     cursor: pointer;
     user-select: none;
+    /* WRAP. The selection badge is flex:0 0 auto and grows with its label: at the 1.3x
+       OS font scale it took 152px of a 308px header, leaving the title 115px, and
+       "enregistrees" does not fit in 115px. The title then overflowed by 61px and the
+       subtitle by 38px -- neither of which is a defect in the title or the subtitle.
+       Wrapping lets the text take its own line instead of whatever the badge leaves.
+
+       THE BASIS BELOW IS PART OF THIS, and the pair is not belt-and-braces. Ablated
+       against the banner gate alone the basis looked free -- 12 of 12 green without
+       it -- so it was nearly dropped. That gate only renders 360px mobile, which is
+       below any sane basis and therefore wraps either way; the basis earns its place
+       at DESKTOP width, where flex:1 1 auto lets this header wrap when it should not
+       and moved four gallery baselines. A null from a sample that cannot contain the
+       effect is not a null: wrap fixes the overflow, the basis confines the fix. */
+    flex-wrap: wrap;
   }
   .evcc-saved-zones-header:focus-visible {
     outline: 2px solid var(--evcc-accent, #4c9be8);
@@ -10675,7 +10702,9 @@ ${la}
     flex-direction: column;
     gap: 4px;
     min-width: 0;
-    flex: 1 1 auto;
+    /* A REAL BASIS, not auto -- see the wrap note on .evcc-saved-zones-header. With
+       auto this block wraps at desktop width too, which is not what the wrap is for. */
+    flex: 1 1 11rem;
   }
 
   .evcc-saved-zones-title {
@@ -10705,19 +10734,33 @@ ${la}
     flex: 0 0 auto;
     color: var(--evcc-text-muted);
     transition: transform 0.15s ease;
-    /* A SQUARE rotation target. The collapsed state rotates this glyph -90deg,
-       and a rotated box reports its ROTATED bounding rect \u2014 a 13px-wide, taller
-       span measured 20px once turned, pushing ~4px past the header's content
-       edge and reading as overflow to any layout probe. It was logged twice as
-       "cosmetic English subtitle overflow", which is not what it was: it is
-       locale-independent (identical in en and de) and has nothing to do with the
-       text. A square box rotates inside itself, so the footprint is invariant. */
+    /* A SQUARE rotation target, AND A CONTAINED GLYPH. The collapsed state rotates
+       this caret -90deg, so anything that spills the box vertically comes back as
+       HORIZONTAL overflow of the header.
+
+       The square box below was the first half of this fix and it works: the border
+       box is 1em x 1em and rotates inside itself, footprint invariant. It was not
+       enough, because the GLYPH is not the box. Measured 2026-12-30 in the pinned
+       image: the chevron's own scrollHeight is 22px inside a 16px-tall box, because
+       the font's line box for U+25BE exceeds 1em -- so 6px hung below the border box,
+       the rotation turned it sideways, and the header read +6px over. At the 1.3x OS
+       font scale it reads +8px, which is the same 1.375 ratio.
+
+       This is why it was logged THREE times as a cosmetic English subtitle overflow.
+       It is locale-independent (identical in en, de and fr) and has nothing to do
+       with any text: the previous note had that part exactly right and then fixed the
+       half that was already square. overflow:hidden is what actually contains it --
+       ablated three ways (rotation removed, this line, caret removed) and only these
+       take the header to 0, while removing the badge leaves it at 6. The ink of a
+       small centred triangle sits far inside 16px, so nothing visible is cut; that
+       was checked by screenshot, not assumed. */
     display: inline-flex;
     align-items: center;
     justify-content: center;
     width: 1em;
     height: 1em;
     line-height: 1;
+    overflow: hidden;
   }
   .evcc-saved-zones-chevron.is-collapsed {
     transform: rotate(-90deg);
@@ -12511,7 +12554,21 @@ ${la}
     display: flex;
     align-items: center;
     gap: 6px;
+    /* flex-shrink:0 is RIGHT while these share a line with the body -- the body is what
+       should give. It is wrong once the banner has wrapped them onto a line of their
+       own, because there is nothing left to take the shortfall and the block simply
+       runs off the edge: measured 397px of actions inside a 336px banner in French,
+       +73px at 1.0x and +171px at the 1.3x OS font scale.
+
+       The note on the banner above describes this exact failure -- in French the label
+       is long and the actions could not fit at all, so the banner forced HORIZONTAL
+       OVERFLOW -- and then fixed the OTHER half of it. The wrap + basis stopped the body
+       starving; nothing ever made the actions themselves fit. max-width caps them at the
+       banner and wrap lets them use a second line rather than a wider one. */
     flex-shrink: 0;
+    flex-wrap: wrap;
+    max-width: 100%;
+    min-width: 0;
   }
 
   .evcc-incomplete-run-retry {
@@ -12523,7 +12580,12 @@ ${la}
     font-size: 0.78rem;
     font-weight: 600;
     cursor: pointer;
-    white-space: nowrap;
+    /* NOT nowrap. This is the single widest thing in the banner -- French's
+       "Mettre en file les pieces manquees" against English's "Queue missed rooms" --
+       and a pill that cannot break its own text sets a floor no container can get
+       under. It stays on one line wherever it fits, which is every English case; it
+       takes a second line instead of a second viewport where it does not. */
+    white-space: normal;
     transition: background 0.15s ease, opacity 0.15s ease;
   }
 
@@ -21260,7 +21322,7 @@ ${la}
         </div>
 
       </ha-card>
-    `;let b=this.shadowRoot.querySelector(".header");b.addEventListener("click",()=>this._handleToggle()),b.addEventListener("keydown",x=>{(x.key==="Enter"||x.key===" ")&&(x.preventDefault(),this._handleToggle())}),this.shadowRoot.querySelectorAll(".chip").forEach(x=>{x.addEventListener("click",()=>{let{field:S,value:R}=x.dataset,L=R;S==="clean_passes"&&(L=Number(R)),S==="edge_mopping"&&(L=R==="true"),this._setField(S,L)})}),this.shadowRoot.querySelectorAll("[data-slider-field]").forEach(x=>{let S=x.dataset.sliderField;if(!S)return;let R=x.closest(".slider-row")||x.parentElement,L=R?.querySelector(".slider-value"),E=R?.querySelector("[data-slider-word]"),T=()=>{if(!E)return;let M=Number(x.value),$=Number(x.min),q=Number(x.max),J=(q-$)/3;E.textContent=M<=$+J?x.dataset.wordLow||"":M>=q-J?x.dataset.wordHigh||"":x.dataset.wordMid||""};x.addEventListener("input",()=>{L&&(L.textContent=x.value),T()}),x.addEventListener("change",()=>this._setField(S,x.value))}),this.shadowRoot.getElementById("save-btn")?.addEventListener("click",()=>this._handleSave()),this.shadowRoot.getElementById("start-btn")?.addEventListener("click",()=>this._handleStart()),Sa(this.shadowRoot,{toggle:()=>{this._langMenuOpen=!this._langMenuOpen,this._render()},close:()=>{this._langMenuOpen=!1,this._render()},set:x=>{this._langPicked=!0,this._langOverride=x,this._langMenuOpen=!1,Mt(this._hass,x),this._render()}})}async _handleToggle(){if(!this._hass)return;let t=this._targetSwitch(),e=this._allRoomSwitches(),a=t?.state==="on";await Promise.all(e.filter(r=>r.state==="on").map(r=>this._hass.callService("switch","turn_off",{entity_id:r.entityId}))),!a&&t&&await this._hass.callService("switch","turn_on",{entity_id:t.entityId})}async _selectExclusive(){let t=this._targetSwitch(),e=this._allRoomSwitches();await Promise.all(e.filter(a=>a.state==="on").map(a=>this._hass.callService("switch","turn_off",{entity_id:a.entityId}))),t&&await this._hass.callService("switch","turn_on",{entity_id:t.entityId})}async _handleSave(){if(this._saving||!this._hass||!this._fields)return;let t=this._targetSwitch();if(t){this._saving=!0,this._render();try{await this._hass.callService("eufy_vacuum","update_room_fields",{vacuum_entity_id:this._config.vacuum_entity_id,map_id:String(t.attrs.map_id),room_id:this._config.room_id,...Za(this._fields)}),this._fields=null}finally{this._saving=!1,this._render()}}}async _handleStart(){if(this._starting||!this._hass)return;let t=this._targetSwitch();if(t){this._starting=!0,this._render();try{this._isDirty()&&(await this._hass.callService("eufy_vacuum","update_room_fields",{vacuum_entity_id:this._config.vacuum_entity_id,map_id:String(t.attrs.map_id),room_id:this._config.room_id,...Za(this._fields)}),this._fields=null),await this._selectExclusive(),await this._hass.callService("eufy_vacuum","start_selected_rooms",{vacuum_entity_id:this._config.vacuum_entity_id,map_id:String(t.attrs.map_id)})}finally{this._starting=!1,this._render()}}}getGridOptions(){return{...dc}}static getConfigElement(){return document.createElement(In)}static getStubConfig(t){let e=t?.states??{},a=Object.keys(e).find(n=>n.startsWith("vacuum."))??"",r=Object.entries(e).find(([n,i])=>n.startsWith("switch.")&&i.attributes?.vacuum_entity_id===a&&i.attributes?.room_id!=null);return{vacuum_entity_id:a,room_id:r?.[1]?.attributes?.room_id??null}}};Ct(Wt,Cn);Ra({type:Wt,name:"Eufy Room Card",description:"Single-room settings and quick-start card for managed vacuums.",preview:!0,getEntitySuggestion:(o,t)=>Lm(o,t,Wt)});function ut(){return{source:null,selectedRoomIds:[],profileId:null,sceneOption:null}}function mf(o){return Object.fromEntries(Object.entries(o??{}).filter(([,t])=>t!=null))}function hf(o,t){return o.some(a=>String(a)===String(t))?o.filter(a=>String(a)!==String(t)):[...o,t]}function Ln(o,t){let e=o??ut();switch(t?.type){case"toggleRoom":{let a=hf(e.selectedRoomIds??[],t.roomId);return a.length?{source:"rooms",selectedRoomIds:a,profileId:null,sceneOption:null}:ut()}case"pickProfile":return t.profileId?{source:"profile",selectedRoomIds:[],profileId:t.profileId,sceneOption:null}:ut();case"pickScene":return t.option?{source:"scene",selectedRoomIds:[],profileId:null,sceneOption:t.option}:ut();case"clear":return ut();default:return e}}function Om(o,t={}){let e=o??ut();return e.source==="scene"?(t.sceneOptions??[]).map(String).includes(String(e.sceneOption)):e.source==="profile"?(t.profileIds??[]).map(String).includes(String(e.profileId)):!0}function Nm(o,t){let e=o??ut(),a=t?.vacuumEntityId;if(!a)return[];if(e.source==="scene")return!t?.sceneEntityId||!e.sceneOption?[]:[{domain:"select",service:"select_option",data:{entity_id:t.sceneEntityId,option:e.sceneOption}}];if(e.source==="profile"){if(!e.profileId)return[];let r={vacuum_entity_id:a,profile_id:e.profileId};return t?.mapId!=null&&(r.map_id=String(t.mapId)),[{domain:"eufy_vacuum",service:"start_run_profile",data:r}]}if(e.source==="rooms"){let r=new Set((e.selectedRoomIds??[]).map(String)),n=t?.rooms??[],i=n.filter(l=>r.has(String(l.roomId)));if(!i.length)return[];let s=[];for(let l of i)l.dirty&&l.fields&&s.push({domain:"eufy_vacuum",service:"update_room_fields",data:{vacuum_entity_id:a,map_id:String(l.mapId??t?.mapId??""),room_id:l.roomId,...mf(l.fields)}});for(let l of n){let d=r.has(String(l.roomId));d&&!l.currentlyOn?s.push({domain:"switch",service:"turn_on",data:{entity_id:l.entityId}}):!d&&l.currentlyOn&&s.push({domain:"switch",service:"turn_off",data:{entity_id:l.entityId}})}let c={vacuum_entity_id:a};return t?.mapId!=null&&(c.map_id=String(t.mapId)),s.push({domain:"eufy_vacuum",service:"start_selected_rooms",data:c}),s}return[]}function Pm(o){return o?.supports_zone_repeat===!0}var vf="86a3893dac",Pn="vacuum-agent-dashboard-editor",Dm="eufy_vacuum",On=class extends HTMLElement{constructor(){super(),this.attachShadow({mode:"open"}),this._hass=null,this._config={}}setConfig(t){this._config=t??{},this._render()}set hass(t){this._hass=t,ct(()=>this._render()),this._render()}t(t,e){return Ae(pe(this._hass,this._config),t,e)}_vacuumEntities(){return this._hass?Object.keys(this._hass.states).filter(t=>t.startsWith("vacuum.")).sort():[]}_fire(t){this.dispatchEvent(new CustomEvent("config-changed",{detail:{config:t},bubbles:!0,composed:!0}))}_render(){let t=this._vacuumEntities(),e=this._config.vacuum_entity_id??"",a=(r,n)=>(this._config[r]??n)!==!1;this.shadowRoot.innerHTML=`
+    `;let b=this.shadowRoot.querySelector(".header");b.addEventListener("click",()=>this._handleToggle()),b.addEventListener("keydown",x=>{(x.key==="Enter"||x.key===" ")&&(x.preventDefault(),this._handleToggle())}),this.shadowRoot.querySelectorAll(".chip").forEach(x=>{x.addEventListener("click",()=>{let{field:S,value:R}=x.dataset,L=R;S==="clean_passes"&&(L=Number(R)),S==="edge_mopping"&&(L=R==="true"),this._setField(S,L)})}),this.shadowRoot.querySelectorAll("[data-slider-field]").forEach(x=>{let S=x.dataset.sliderField;if(!S)return;let R=x.closest(".slider-row")||x.parentElement,L=R?.querySelector(".slider-value"),E=R?.querySelector("[data-slider-word]"),T=()=>{if(!E)return;let M=Number(x.value),$=Number(x.min),q=Number(x.max),J=(q-$)/3;E.textContent=M<=$+J?x.dataset.wordLow||"":M>=q-J?x.dataset.wordHigh||"":x.dataset.wordMid||""};x.addEventListener("input",()=>{L&&(L.textContent=x.value),T()}),x.addEventListener("change",()=>this._setField(S,x.value))}),this.shadowRoot.getElementById("save-btn")?.addEventListener("click",()=>this._handleSave()),this.shadowRoot.getElementById("start-btn")?.addEventListener("click",()=>this._handleStart()),Sa(this.shadowRoot,{toggle:()=>{this._langMenuOpen=!this._langMenuOpen,this._render()},close:()=>{this._langMenuOpen=!1,this._render()},set:x=>{this._langPicked=!0,this._langOverride=x,this._langMenuOpen=!1,Mt(this._hass,x),this._render()}})}async _handleToggle(){if(!this._hass)return;let t=this._targetSwitch(),e=this._allRoomSwitches(),a=t?.state==="on";await Promise.all(e.filter(r=>r.state==="on").map(r=>this._hass.callService("switch","turn_off",{entity_id:r.entityId}))),!a&&t&&await this._hass.callService("switch","turn_on",{entity_id:t.entityId})}async _selectExclusive(){let t=this._targetSwitch(),e=this._allRoomSwitches();await Promise.all(e.filter(a=>a.state==="on").map(a=>this._hass.callService("switch","turn_off",{entity_id:a.entityId}))),t&&await this._hass.callService("switch","turn_on",{entity_id:t.entityId})}async _handleSave(){if(this._saving||!this._hass||!this._fields)return;let t=this._targetSwitch();if(t){this._saving=!0,this._render();try{await this._hass.callService("eufy_vacuum","update_room_fields",{vacuum_entity_id:this._config.vacuum_entity_id,map_id:String(t.attrs.map_id),room_id:this._config.room_id,...Za(this._fields)}),this._fields=null}finally{this._saving=!1,this._render()}}}async _handleStart(){if(this._starting||!this._hass)return;let t=this._targetSwitch();if(t){this._starting=!0,this._render();try{this._isDirty()&&(await this._hass.callService("eufy_vacuum","update_room_fields",{vacuum_entity_id:this._config.vacuum_entity_id,map_id:String(t.attrs.map_id),room_id:this._config.room_id,...Za(this._fields)}),this._fields=null),await this._selectExclusive(),await this._hass.callService("eufy_vacuum","start_selected_rooms",{vacuum_entity_id:this._config.vacuum_entity_id,map_id:String(t.attrs.map_id)})}finally{this._starting=!1,this._render()}}}getGridOptions(){return{...dc}}static getConfigElement(){return document.createElement(In)}static getStubConfig(t){let e=t?.states??{},a=Object.keys(e).find(n=>n.startsWith("vacuum."))??"",r=Object.entries(e).find(([n,i])=>n.startsWith("switch.")&&i.attributes?.vacuum_entity_id===a&&i.attributes?.room_id!=null);return{vacuum_entity_id:a,room_id:r?.[1]?.attributes?.room_id??null}}};Ct(Wt,Cn);Ra({type:Wt,name:"Eufy Room Card",description:"Single-room settings and quick-start card for managed vacuums.",preview:!0,getEntitySuggestion:(o,t)=>Lm(o,t,Wt)});function ut(){return{source:null,selectedRoomIds:[],profileId:null,sceneOption:null}}function mf(o){return Object.fromEntries(Object.entries(o??{}).filter(([,t])=>t!=null))}function hf(o,t){return o.some(a=>String(a)===String(t))?o.filter(a=>String(a)!==String(t)):[...o,t]}function Ln(o,t){let e=o??ut();switch(t?.type){case"toggleRoom":{let a=hf(e.selectedRoomIds??[],t.roomId);return a.length?{source:"rooms",selectedRoomIds:a,profileId:null,sceneOption:null}:ut()}case"pickProfile":return t.profileId?{source:"profile",selectedRoomIds:[],profileId:t.profileId,sceneOption:null}:ut();case"pickScene":return t.option?{source:"scene",selectedRoomIds:[],profileId:null,sceneOption:t.option}:ut();case"clear":return ut();default:return e}}function Om(o,t={}){let e=o??ut();return e.source==="scene"?(t.sceneOptions??[]).map(String).includes(String(e.sceneOption)):e.source==="profile"?(t.profileIds??[]).map(String).includes(String(e.profileId)):!0}function Nm(o,t){let e=o??ut(),a=t?.vacuumEntityId;if(!a)return[];if(e.source==="scene")return!t?.sceneEntityId||!e.sceneOption?[]:[{domain:"select",service:"select_option",data:{entity_id:t.sceneEntityId,option:e.sceneOption}}];if(e.source==="profile"){if(!e.profileId)return[];let r={vacuum_entity_id:a,profile_id:e.profileId};return t?.mapId!=null&&(r.map_id=String(t.mapId)),[{domain:"eufy_vacuum",service:"start_run_profile",data:r}]}if(e.source==="rooms"){let r=new Set((e.selectedRoomIds??[]).map(String)),n=t?.rooms??[],i=n.filter(l=>r.has(String(l.roomId)));if(!i.length)return[];let s=[];for(let l of i)l.dirty&&l.fields&&s.push({domain:"eufy_vacuum",service:"update_room_fields",data:{vacuum_entity_id:a,map_id:String(l.mapId??t?.mapId??""),room_id:l.roomId,...mf(l.fields)}});for(let l of n){let d=r.has(String(l.roomId));d&&!l.currentlyOn?s.push({domain:"switch",service:"turn_on",data:{entity_id:l.entityId}}):!d&&l.currentlyOn&&s.push({domain:"switch",service:"turn_off",data:{entity_id:l.entityId}})}let c={vacuum_entity_id:a};return t?.mapId!=null&&(c.map_id=String(t.mapId)),s.push({domain:"eufy_vacuum",service:"start_selected_rooms",data:c}),s}return[]}function Pm(o){return o?.supports_zone_repeat===!0}var vf="16a9bf9c95",Pn="vacuum-agent-dashboard-editor",Dm="eufy_vacuum",On=class extends HTMLElement{constructor(){super(),this.attachShadow({mode:"open"}),this._hass=null,this._config={}}setConfig(t){this._config=t??{},this._render()}set hass(t){this._hass=t,ct(()=>this._render()),this._render()}t(t,e){return Ae(pe(this._hass,this._config),t,e)}_vacuumEntities(){return this._hass?Object.keys(this._hass.states).filter(t=>t.startsWith("vacuum.")).sort():[]}_fire(t){this.dispatchEvent(new CustomEvent("config-changed",{detail:{config:t},bubbles:!0,composed:!0}))}_render(){let t=this._vacuumEntities(),e=this._config.vacuum_entity_id??"",a=(r,n)=>(this._config[r]??n)!==!1;this.shadowRoot.innerHTML=`
       <style>
         :host { display: block; font-family: var(--paper-font-body1_-_font-family, sans-serif); }
         .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 16px; }

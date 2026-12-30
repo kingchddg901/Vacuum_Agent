@@ -135,30 +135,6 @@ const CASES = [
    is what the rest of harness/tests already uses (22 of its 24 mobile viewports), an
    iPhone width; it is kept so this spec stays comparable to its neighbours, not
    because anything was observed there. */
-/* THE KNOWN OVERFLOWS, keyed `<viewport>|<case label>`; absent means zero and zero is
-   enforced. Measured 2026-12-30 in the pinned image, 3 repeats at one worker, identical
-   every time -- the counts differ BY VIEWPORT for fr, which is why the key carries both.
-
-   Two things are NOT in here because they do not need to be: `shellOverflow` reads -2 in
-   all twelve cases (the card forces no horizontal scroll), and the starve assertion passes
-   everywhere (2 lines at worst against a limit of 3). Only the per-element overflow fails,
-   so both of the other assertions stay strict and a regression in either still goes red.
-
-   The en/default control is absent on purpose: it is the one case that passed honestly,
-   and it is what proves the remaining ten are about the TYPEFACE and not the markup. */
-const KNOWN_OVERFLOW = {
-  "360x772|en / OpenDyslexic": 1,
-  "360x772|en / OpenDyslexic @1.3x": 1,
-  "360x772|fr / OpenDyslexic": 3,
-  "360x772|fr / OpenDyslexic @1.3x": 6,
-  "360x772|de / OpenDyslexic": 1,
-  "390x844|en / OpenDyslexic": 1,
-  "390x844|en / OpenDyslexic @1.3x": 1,
-  "390x844|fr / OpenDyslexic": 2,
-  "390x844|fr / OpenDyslexic @1.3x": 5,
-  "390x844|de / OpenDyslexic": 1,
-};
-
 for (const [VW, VH] of [[360, 772], [390, 844]]) {
 test.describe(`incomplete-run banner @${VW}x${VH}`, () => {
   test.use({ viewport: { width: VW, height: VH } });
@@ -195,20 +171,29 @@ test.describe(`incomplete-run banner @${VW}x${VH}`, () => {
       await page.evaluate(() => document.fonts.ready);
       const { shellOverflow, culprits } = await probeLayout(page);
       const list = culprits.map((x) => `      +${x.ov}px  ${x.tag}.${x.cls}  "${x.text}"`).join("\n");
-      // A RATCHET, NOT AN ALLOWLIST. Every nonzero entry below is a LIVE DEFECT on a
-      // shipped accessibility surface -- the thing this spec was filed about -- and the
-      // table is the worklist for fixing them, kept here because the alternative was
-      // leaving the gate red and unpushable until all ten are done. It bites in BOTH
-      // directions: one more culprit is a regression, one fewer means a layout was fixed
-      // and the number must come down with it, so a fix cannot land and be forgotten.
-      const known = KNOWN_OVERFLOW[`${VW}x${VH}|${c.label}`] ?? 0;
+      // STRICT ZERO, and it was not always reachable. When the fonts.ready await above
+      // first let this gate see OpenDyslexic, ten of the twelve cases were genuinely
+      // overflowing -- the defect the spec was filed about, still live years on. They
+      // were carried for one commit as a KNOWN_OVERFLOW ratchet so the honest gate was
+      // not also an unpushable one, and that table is gone because all ten are fixed:
+      //
+      //   the saved-zones caret   its 1em box was square, but the U+25BE GLYPH's line
+      //                           box is 22px inside it, and rotate(-90deg) turned that
+      //                           6px of VERTICAL spill into header width. 6 of 10.
+      //   the banner's actions    flex-shrink:0 is right beside the body and wrong once
+      //                           wrapped onto their own line: 397px inside 336px.
+      //   .evcc-chip nowrap       a pill that cannot break its own label sets a floor no
+      //                           container can get under, in a card shipping 18 locales.
+      //   the saved-zones header  a flex:0 0 auto badge grew to 152px of 308px and
+      //                           starved the title to 115px; the header wraps, with a
+      //                           basis that keeps that wrap off the desktop layout.
+      //
+      // So if this goes red, do not reach for a tolerance: every one of those looked
+      // like a tolerance-sized number (+6px, +7px) and none of them was.
       expect(
         culprits.length,
-        culprits.length > known
-          ? `${c.label}: ${culprits.length} element(s) overflow their box, up from the known ${known}:\n${list}`
-          : `${c.label}: ${culprits.length} overflow(s), BETTER than the known ${known} -- a layout was fixed;`
-            + ` lower this case's KNOWN_OVERFLOW entry (delete it at 0) in the same commit`,
-      ).toBe(known);
+        `${c.label}: ${culprits.length} element(s) overflow their box:\n${list}`,
+      ).toBe(0);
       expect(shellOverflow, `${c.label}: card forces ${shellOverflow}px of horizontal scroll`).toBeLessThanOrEqual(2);
     });
   }

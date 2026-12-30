@@ -50,7 +50,20 @@ export const sharedChipStyles = `
     font-weight: var(--evcc-chip-font-weight, 500);
 
     line-height: 1;
-    white-space: nowrap;
+    /* A PILL THAT CANNOT BREAK ITS OWN TEXT SETS A FLOOR NO CONTAINER CAN GET UNDER,
+       and this card ships eighteen locales. nowrap was free in English and is not free
+       in French: "Confirmer l'annulation" measures 342px at 1.0x and 426px at the 1.3x
+       OS font scale, inside a 318px row, so .evcc-chips could not be made to fit by any
+       amount of wrapping on the PARENT -- which the row already does. Three of the four
+       remaining OpenDyslexic overflows were one chip each, in three different panels.
+
+       Ellipsis was the other option and is worse: it hides the label, and because this
+       probe skips anything with a non-visible overflow it would also have hidden the
+       defect from the gate. A chip that fits is pixel-identical to before -- every
+       English baseline is unchanged -- and one that does not takes a second line.
+       line-height stays 1 deliberately: changing it would move every chip in the card,
+       not just the ones that wrap. */
+    white-space: normal;
     font-family: inherit;
 
     transition:
