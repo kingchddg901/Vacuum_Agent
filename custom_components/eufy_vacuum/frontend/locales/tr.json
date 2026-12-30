@@ -2508,7 +2508,7 @@
       "one": "{count} Geçiş",
       "other": "{count} Geçiş"
     },
-    "passes_global_note": "Geçişler robotun kendi uygulamasında genel olarak denetlenir — buradaki oda başına değer geçersiz kılınabilir.",
+    "passes_global_note": "Geçişler tüm çalışmaya uygulanır — çalışmadaki herhangi bir odada ayarlanan en yüksek değer kullanılır.",
     "queue_status_label": "Mevcut kuyruk durumu:",
     "save_as_new": "Yeni Olarak Kaydet",
     "save_over": "Üzerine Kaydet",

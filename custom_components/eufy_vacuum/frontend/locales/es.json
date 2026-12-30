@@ -1195,7 +1195,7 @@
       "one": "{count} pasada",
       "other": "{count} pasadas"
     },
-    "passes_global_note": "Las pasadas se controlan de forma global en la propia app del robot; el valor por habitación de aquí puede ser anulado.",
+    "passes_global_note": "Las pasadas se aplican a toda la ejecución — se usa el valor más alto definido en cualquier habitación de la ejecución.",
     "queue_status_label": "Estado actual de la cola:",
     "save_as_new": "Guardar como nuevo",
     "save_over": "Sobrescribir",

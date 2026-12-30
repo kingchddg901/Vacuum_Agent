@@ -1183,7 +1183,7 @@
       "one": "{count} beurt",
       "other": "{count} beurten"
     },
-    "passes_global_note": "Beurten worden globaal beheerd in de eigen app van de robot — de waarde per kamer hier kan worden overschreven.",
+    "passes_global_note": "Passages gelden voor de hele run — de hoogste waarde die voor een kamer in de run is ingesteld, geldt voor alle kamers.",
     "queue_status_label": "Huidige wachtrijstatus:",
     "save_as_new": "Opslaan als nieuw",
     "save_over": "Overschrijven",

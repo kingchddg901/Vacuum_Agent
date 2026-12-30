@@ -392,10 +392,28 @@ export function applyRoomEditorRenderer(proto) {
   /**
    * Clean passes — 1..maxPasses chips (adapter dispatch.passes_max; Eufy 2,
    * Roborock 3). Defaults to 2 when the bound is missing. When passes is global
-   * (Roborock S6: the robot uses its OWN app-set whole-run pass count and ignores
-   * a per-segment repeat — confirmed live), a note warns that the per-room value
-   * here may be overridden by the robot. The chips stay interactive (harmless; the
-   * batch max-wins path still reads them).
+   * the note states the WIRE rule: `app_segment_clean` carries ONE `repeat` for the
+   * whole batch, so the engine takes the MAX across the selected rooms and that one
+   * value applies to all of them. The chips stay interactive (harmless; the batch
+   * max-wins path still reads them).
+   *
+   * ⚠ THE NOTE IS NOT A DEVICE CLAIM, AND IT USED TO BE ONE. It read "Passes are
+   * controlled globally in the robot's own app" — which was measured live, on the
+   * S6, a model that reports `isCustomCleanModeCountSupported: false` and genuinely
+   * does ignore a per-segment repeat. But `passes_is_global` is declared BRAND-WIDE
+   * in the Roborock dispatch block, so a finding true of ONE model was stated to
+   * every Roborock owner — including the S7 (a15) and S8 (a70) this repo also
+   * catalogues, which python-roborock names as carrying a per-segment `repeat` in
+   * the customize-clean-mode table. A per-model measurement announced off a
+   * brand-wide wire flag is the whole defect.
+   *
+   * ⚠ DO NOT "FIX" IT BY MAKING `passes_is_global` PER-MODEL. Its VALUE is already
+   * right: it describes the command we send, and we send `app_segment_clean` on
+   * every Roborock. That command has a single `repeat` field and no per-room slot,
+   * so a False here would make the engine emit per-room passes into a command that
+   * cannot carry them. Per-room passes on a capable model is a different COMMAND
+   * (`set_customize_clean_mode`), not a different flag value — and that table only
+   * applies while the robot's global mode is custom, which this dispatch never sets.
    */
   proto._renderPassesField = function (fields, maxPasses, passesIsGlobal) {
     const max = Math.max(1, Math.trunc(Number(maxPasses)) || 2);

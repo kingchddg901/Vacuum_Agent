@@ -1183,7 +1183,7 @@
       "one": "{count} Durchgang",
       "other": "{count} Durchgänge"
     },
-    "passes_global_note": "Durchgänge werden global in der App des Roboters gesteuert — der hier eingestellte Pro-Raum-Wert kann überschrieben werden.",
+    "passes_global_note": "Durchgänge gelten für den gesamten Lauf — verwendet wird der höchste Wert, der für einen Raum im Lauf eingestellt ist.",
     "queue_status_label": "Aktueller Warteschlangenstatus:",
     "save_as_new": "Als neu speichern",
     "save_over": "Überschreiben",

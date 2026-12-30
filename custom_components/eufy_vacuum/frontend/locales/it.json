@@ -1185,7 +1185,7 @@
       "one": "{count} passaggio",
       "other": "{count} passaggi"
     },
-    "passes_global_note": "I passaggi sono controllati globalmente nell'app del robot — il valore per stanza qui potrebbe essere sovrascritto.",
+    "passes_global_note": "Le passate si applicano all'intera esecuzione — viene usato il valore più alto impostato su una qualsiasi stanza dell'esecuzione.",
     "queue_status_label": "Stato attuale della coda:",
     "save_as_new": "Salva come nuovo",
     "save_over": "Sovrascrivi",

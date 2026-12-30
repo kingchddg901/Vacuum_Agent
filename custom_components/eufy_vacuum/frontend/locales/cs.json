@@ -2510,7 +2510,7 @@
       "one": "{count} průchod",
       "other": "{count} průchodů"
     },
-    "passes_global_note": "Průchody se ovládají globálně ve vlastní aplikaci robota — hodnota pro jednotlivé místnosti zde může být přepsána.",
+    "passes_global_note": "Průchody platí pro celý úklid — použije se nejvyšší hodnota nastavená u kterékoli místnosti v úklidu.",
     "queue_status_label": "Aktuální stav fronty:",
     "save_as_new": "Uložit jako nový",
     "save_over": "Přepsat",

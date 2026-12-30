@@ -1195,7 +1195,7 @@
       "one": "{count} passagem",
       "other": "{count} passagens"
     },
-    "passes_global_note": "As passagens são controladas globalmente na própria aplicação do robô — o valor por divisão aqui pode ser substituído.",
+    "passes_global_note": "As passagens aplicam-se a toda a execução — é usado o valor mais alto definido em qualquer divisão da execução.",
     "queue_status_label": "Estado atual da fila:",
     "save_as_new": "Guardar como novo",
     "save_over": "Guardar por cima",

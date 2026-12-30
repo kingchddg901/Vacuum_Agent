@@ -2508,7 +2508,7 @@
       "one": "{count} Putaran",
       "other": "{count} Putaran"
     },
-    "passes_global_note": "Putaran dikontrol secara global di aplikasi robot itu sendiri — nilai per-ruangan di sini dapat ditimpa.",
+    "passes_global_note": "Lintasan berlaku untuk seluruh proses — nilai tertinggi yang disetel pada ruangan mana pun dalam proses itulah yang digunakan.",
     "queue_status_label": "Status antrean saat ini:",
     "save_as_new": "Simpan sebagai Baru",
     "save_over": "Timpa",

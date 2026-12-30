@@ -1195,7 +1195,7 @@
       "one": "{count} passage",
       "other": "{count} passages"
     },
-    "passes_global_note": "Les passages sont contrôlés globalement dans l'application du robot — la valeur par pièce ici peut être remplacée.",
+    "passes_global_note": "Les passages s'appliquent à toute l'exécution — la valeur la plus élevée définie sur une pièce de l'exécution est utilisée pour toutes.",
     "queue_status_label": "État actuel de la file :",
     "save_as_new": "Enregistrer comme nouveau",
     "save_over": "Remplacer",

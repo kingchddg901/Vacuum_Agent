@@ -1391,7 +1391,7 @@ export const en = {
   "room_editor.mopstate_mopping": "Mopping — water tank attached",
   "room_editor.mopstate_vacuum": "Vacuum only — no water tank",
   "room_editor.pass": { one: "{count} Pass", other: "{count} Passes" },  // plural; Pass-count chip: N cleaning sweeps over the room; noun, not pass/fail
-  "room_editor.passes_global_note": "Passes are controlled globally in the robot's own app — the per-room value here may be overridden.",
+  "room_editor.passes_global_note": "Passes apply to the whole run — the highest value set on any room in the run is used for all of them.",  // shown when dispatch.passes_is_global. States the WIRE rule -- app_segment_clean carries ONE `repeat` for the batch and the engine takes the MAX -- NOT a device claim. The old text said the robot's own app controls passes: that was measured on the S6 (isCustomCleanModeCountSupported false) and is wrong on an S7/S8/Q Revo, which do carry a per-segment repeat. The limitation is the command Vacuum Agent sends, not the robot.
   "room_editor.queue_status_label": "Current queue status:",
   "room_editor.save_as_new": "Save as New",  // button: save current room settings as a new reusable profile (vs theme.save_as_new)
   "room_editor.save_over": "Save Over",  // button: overwrite the currently selected saved room profile

@@ -1788,7 +1788,7 @@
     "pass": {
       "other": "{count} 遍"
     },
-    "passes_global_note": "遍數是在機器人自己的應用程式中全域控制 — 此處的各房間值可能會被覆寫。",
+    "passes_global_note": "清掃遍數適用於整個任務 — 任務中任一房間設定的最高值將套用於所有房間。",
     "queue_status_label": "目前佇列狀態：",
     "save_as_new": "另存為新設定檔",
     "save_over": "覆寫儲存",

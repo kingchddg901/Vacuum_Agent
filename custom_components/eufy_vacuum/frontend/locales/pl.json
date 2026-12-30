@@ -2511,7 +2511,7 @@
       "one": "{count} przejście",
       "other": "{count} przejść"
     },
-    "passes_global_note": "Liczba przejść jest ustawiana globalnie w aplikacji robota — wartość dla danego pokoju może zostać nadpisana.",
+    "passes_global_note": "Przejścia dotyczą całego przebiegu — używana jest najwyższa wartość ustawiona dla dowolnego pomieszczenia w przebiegu.",
     "queue_status_label": "Bieżący stan kolejki:",
     "save_as_new": "Zapisz jako nowy",
     "save_over": "Nadpisz",

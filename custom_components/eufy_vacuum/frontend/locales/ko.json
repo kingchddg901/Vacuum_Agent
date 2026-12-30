@@ -1788,7 +1788,7 @@
     "pass": {
       "other": "{count}회"
     },
-    "passes_global_note": "청소 횟수는 로봇 자체 앱에서 전역으로 제어됩니다 — 여기의 방별 값은 재정의될 수 있습니다.",
+    "passes_global_note": "청소 횟수는 실행 전체에 적용됩니다 — 실행에 포함된 방 중 가장 높은 값이 모든 방에 사용됩니다.",
     "queue_status_label": "현재 대기열 상태:",
     "save_as_new": "새로 저장",
     "save_over": "덮어쓰기 저장",

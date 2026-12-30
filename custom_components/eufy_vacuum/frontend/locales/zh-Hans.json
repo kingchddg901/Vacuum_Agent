@@ -1788,7 +1788,7 @@
     "pass": {
       "other": "{count} 遍"
     },
-    "passes_global_note": "清扫遍数由机器人自己的 App 全局控制 — 此处的单房间值可能会被覆盖。",
+    "passes_global_note": "清扫遍数适用于整个任务 — 任务中任一房间设置的最高值将用于所有房间。",
     "queue_status_label": "当前队列状态：",
     "save_as_new": "另存为新方案",
     "save_over": "覆盖保存",
