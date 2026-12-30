@@ -180,6 +180,15 @@ export function applyRoomsBindings(proto) {
     }
   );
 
+  // "This run's settings" — the global Custom panel's selects. Records the pick in card
+  // state; it rides start_selected_rooms.global_settings at start and touches no device
+  // entity here. `_onAll` because the panel re-renders and the rows are replaced.
+  this.card._onAll?.("[data-action='global-native-setting']", "change", (e) => {
+    e.stopPropagation();
+    const sel = e.currentTarget || e.target;
+    this.card._state.setGlobalSetting?.(sel.dataset.settingKey, sel.value);
+  });
+
   // Strict-order opt-in toggle (per-run) in the order-advisory block.
   this.card._on(
     this.card.$("[data-action='toggle-strict-order']"),

@@ -90,6 +90,11 @@ from the zone path in test_dispatch_zone_clean.py.
         harmless no-op rather than a second write.
 [RGS-8] this path NEVER touches the gate. A zone flips it; a run must not, or it would
         silently change the mode the owner selected.
+[RGS-9] the dashboard snapshot PROJECTS the spec for the card, dropping an axis with no
+        options. The card cannot render a panel for a field that never crosses.
+[RGS-10] the snapshot's mode MIRRORS the gate switch -- on/off, and None for an absent
+        switch, an unreadable state, or a brand with no such mode. The card renders the
+        panel off this, so a wrong value here shows a control the device would refuse.
 """
 
 from __future__ import annotations
@@ -1268,3 +1273,75 @@ async def test_rgs8_the_run_path_never_touches_the_gate(hass, manager):
     assert [c for c in calls if c[0] == "switch"] == [], (
         "the run path flipped the customized-cleaning gate"
     )
+
+
+async def test_rgs9_snapshot_projects_the_spec_for_the_card(hass, manager):
+    """[RGS-9] The hop the card depends on. A declaration the snapshot does not carry is a
+    panel that never renders, with both ends self-consistent and every test green."""
+    _register_global_settings(hass)
+    _global_entities(hass, gate="off")
+
+    snap = manager.get_dashboard_snapshot(vacuum_entity_id=_DVAC, map_id="1")
+    spec = snap["global_settings"]
+
+    assert [p["key"] for p in spec] == ["mode", "suction", "route", "water"]
+    mode = spec[0]
+    assert mode["default"] == "vacuum"
+    assert {"value": "vacuum_then_mop", "label": "Vacuum, then mop"} in mode["options"]
+    assert all(p["label"] for p in spec), "a label-less axis would render an empty caption"
+
+
+async def test_rgs9b_an_axis_with_no_options_is_dropped(hass, manager):
+    """[RGS-9] The card renders a `<select>` per axis; one with no options is an empty
+    picker, so it is dropped at the projection rather than shipped and skipped later."""
+    _register_global_settings(hass)
+    # Replace the declaration with one carrying an optionless axis.
+    cfg = register_adapter_config
+    cfg(_DVAC, {
+        "adapter_id": "dreame", "source": "code", "entities": {},
+        "dispatch": {"template": "dreame_room_clean", "service_domain": "dreame_vacuum",
+                     "service_name": "vacuum_clean_segment", "command": None,
+                     "rooms_field": "segments",
+                     "global_settings": {
+                         "gate_switch_suffix": "customized_cleaning",
+                         "settings": [
+                             {"key": "mode", "label": "Mode", "entity_suffix": "cleaning_mode",
+                              "options": [{"value": "vacuum", "label": "Vacuum"}]},
+                             {"key": "ghost", "label": "Ghost", "entity_suffix": "ghost",
+                              "options": []},
+                         ]}},
+    })
+    _global_entities(hass, gate="off")
+
+    spec = manager.get_dashboard_snapshot(vacuum_entity_id=_DVAC, map_id="1")["global_settings"]
+    assert [p["key"] for p in spec] == ["mode"]
+
+
+@pytest.mark.parametrize(
+    ("gate_state", "expected"),
+    [("off", "off"), ("on", "on"), ("unavailable", None), ("unknown", None)],
+)
+async def test_rgs10_snapshot_mode_mirrors_the_gate(hass, manager, gate_state, expected):
+    """[RGS-10] The card renders the panel off this value, and only "off" is the mode the
+    settings reach -- so an unreadable gate must read None, never a cheerful "off"."""
+    _register_global_settings(hass)
+    _global_entities(hass, gate=gate_state)
+
+    snap = manager.get_dashboard_snapshot(vacuum_entity_id=_DVAC, map_id="1")
+    assert snap["global_settings_mode"] == expected
+
+
+async def test_rgs10b_mode_is_none_without_a_gate_or_a_declaration(hass, manager):
+    """[RGS-10] Two ways to have no mode at all, and they must not differ."""
+    # Declared, but the switch does not exist on this install.
+    _register_global_settings(hass)
+    hass.states.async_set(_DVAC, "docked")
+    snap = manager.get_dashboard_snapshot(vacuum_entity_id=_DVAC, map_id="1")
+    assert snap["global_settings_mode"] is None
+    assert snap["global_settings"], "the SPEC still crosses; only the mode is unknown"
+
+    # No declaration at all -- every brand but one.
+    _register_global_settings(hass, declare=False)
+    snap = manager.get_dashboard_snapshot(vacuum_entity_id=_DVAC, map_id="1")
+    assert snap["global_settings"] == []
+    assert snap["global_settings_mode"] is None

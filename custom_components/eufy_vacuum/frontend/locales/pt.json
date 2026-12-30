@@ -1433,6 +1433,8 @@
     "start_cleaning": "Iniciar limpeza",
     "strict_order_on_label": "Ordem estrita: LIGADA",
     "strict_order_on_text": "Ordem estrita LIGADA — as divisões serão limpas uma de cada vez pela ordem mostrada (mais lento: uma ida à base entre divisões).",
+    "global_settings_title": "Definições desta limpeza",
+    "global_settings_note": "As definições por divisão do seu robô estão desligadas, por isso estas aplicam-se a todas as divisões desta limpeza.",
     "trouble_note_title": "Esta divisão foi ignorada em {pct}% das execuções recentes. Considere verificar obstáculos ou a precisão do mapa.",
     "trust_learning": "A aprender",
     "trust_reliable": "Fiável",

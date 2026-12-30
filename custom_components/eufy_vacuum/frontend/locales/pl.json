@@ -1681,6 +1681,8 @@
     "start_cleaning": "Rozpocznij sprzątanie",
     "strict_order_on_label": "Ścisła kolejność: WŁ.",
     "strict_order_on_text": "Ścisła kolejność WŁ. — pokoje będą sprzątane pojedynczo w pokazanej kolejności (wolniej: powrót do stacji między pokojami).",
+    "global_settings_title": "Ustawienia tego sprzątania",
+    "global_settings_note": "Ustawienia poszczególnych pomieszczeń są w robocie wyłączone, więc te dotyczą każdego pomieszczenia w tym sprzątaniu.",
     "trouble_note_title": "Ten pokój został pominięty w {pct}% ostatnich przebiegów. Rozważ sprawdzenie przeszkód lub dokładności mapy.",
     "trust_learning": "Uczenie się",
     "trust_reliable": "Wiarygodny",

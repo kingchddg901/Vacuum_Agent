@@ -1154,6 +1154,11 @@ class EufyDashboardCard extends HTMLElement {
       const data = { vacuum_entity_id: this._vacuumId() };
       if (mapId != null) data.map_id = mapId;
       if (this._strictOrder) data.strict_order = true;
+      // "This run's settings". globalSettingsPayload() is EMPTY unless the device is in
+      // global mode, so the field is omitted rather than carrying values the backend
+      // would no-op on.
+      const globals = this._state?.globalSettingsPayload?.() ?? {};
+      if (Object.keys(globals).length) data.global_settings = globals;
       await this._hass.callService("eufy_vacuum", "start_selected_rooms", data);
     } catch (err) { this._startFailed(err); }
     finally { this._starting = false; this._render(); }

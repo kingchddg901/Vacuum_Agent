@@ -773,6 +773,39 @@ export function applyMapState(proto) {
     return out;
   };
 
+  // --- GLOBAL settings draft for a ROOM run ------------------------------------------
+  // The same shape as the zone draft above and deliberately SEPARATE from it: a zone and
+  // a room run are different calls with different lifetimes, and sharing one draft would
+  // make a zone's suction silently become a room run's.
+  proto._globalSettingsDraft = null;
+  proto.globalSettingValue = function (key, dflt) {
+    const d = this._globalSettingsDraft;
+    return (d && d[key] != null) ? d[key] : dflt;
+  };
+  proto.setGlobalSetting = function (key, value) {
+    if (!this._globalSettingsDraft) this._globalSettingsDraft = {};
+    this._globalSettingsDraft[key] = value;
+  };
+  /**
+   * The {key: token} map to send as start_selected_rooms.global_settings — each declared
+   * axis's chosen value or its default.
+   *
+   * EMPTY unless the device is in global mode. That is not a display nicety: the backend
+   * no-ops while the gate is on, so sending values then would be a request the device
+   * cannot honour, and a user who had once opened this panel would keep shipping a
+   * payload that does nothing. An empty object means the caller omits the field.
+   */
+  proto.globalSettingsPayload = function () {
+    const out = {};
+    if (this.globalSettingsMode?.() !== "off") return out;
+    for (const p of (this.globalSettings?.() ?? [])) {
+      if (!p || !p.key) continue;
+      const v = this.globalSettingValue(p.key, p.default);
+      if (v != null && v !== "") out[p.key] = v;
+    }
+    return out;
+  };
+
   /**
    * Convert ONE pct rect (0-100 of the SQUARE map container) into a normalized
    * [x0,y0,x1,y1] in the live-map IMAGE frame (fractions 0-1, top-left origin) —

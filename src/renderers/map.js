@@ -957,12 +957,24 @@ export function applyMapRenderers(proto) {
     water:   { field: "water_level",     caption: "map.zone_setting_water" },
   };
 
-  proto._renderNativeZoneSettingRows = function (state, native) {
+  /**
+   * Render a declared setting spec as value-backed selects. TWO CONSUMERS, one mechanism:
+   * the ad-hoc ZONE panel (the chosen tokens ride start_zone_clean.settings) and the
+   * rooms tab's GLOBAL CUSTOM panel (they ride start_selected_rooms.global_settings).
+   * Both read a {key, label, options:[{value,label}], default} list the backend projected
+   * from the adapter, and neither touches a device entity here.
+   *
+   * `action` names the change binding; `read` supplies the current value. Defaults keep
+   * the zone behaviour byte-identical for its existing callers.
+   */
+  proto._renderNativeSettingRows = function (state, spec, opts2 = {}) {
     const esc = (s) => this.escapeHtml(String(s));
-    return native.map((p) => {
+    const action = opts2.action || "zone-native-setting";
+    const read = opts2.read || ((key, dflt) => state.zoneSettingValue?.(key, dflt));
+    return (Array.isArray(spec) ? spec : []).map((p) => {
       const opts = Array.isArray(p?.options) ? p.options : [];
       if (!p?.key || !opts.length) return "";
-      const cur = state.zoneSettingValue?.(p.key, p.default);
+      const cur = read(p.key, p.default);
       const mapped = ZONE_SETTING_FIELDS[String(p.key)];
       // t()/tVocab() are inserted RAW (both escape; the adapter's own label reaches the
       // caption through esc() on the unmapped path only).
@@ -973,12 +985,18 @@ export function applyMapRenderers(proto) {
       return `
         <label class="evcc-zone-setting">
           <span class="evcc-zone-setting-label">${caption}</span>
-          <select class="evcc-zone-setting-select" data-action="zone-native-setting"
+          <select class="evcc-zone-setting-select" data-action="${esc(action)}"
                   data-setting-key="${esc(p.key)}">
             ${opts.map((o) => `<option value="${esc(o.value)}"${o.value === cur ? " selected" : ""}>${word(o)}</option>`).join("")}
           </select>
         </label>`;
     }).join("");
+  };
+
+  /** The zone panel's call site. Kept as its own name: it is what the zone renderer and
+   *  the zone tests already reach for, and the indirection costs nothing. */
+  proto._renderNativeZoneSettingRows = function (state, native) {
+    return this._renderNativeSettingRows(state, native);
   };
 
   /**

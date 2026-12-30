@@ -333,6 +333,31 @@ export function applyLearningState(proto) {
   };
 
   /**
+   * The device's GLOBAL setting axes for a brand whose per-room and global settings are
+   * mutually exclusive MODES rather than layers (Dreame). Same {key, label, options,
+   * default} shape as zoneSettings, projected backend-side from
+   * dispatch.global_settings. Empty for every brand without such a mode.
+   */
+  proto.globalSettings = function () {
+    const g = this.dashboardSnapshot()?.global_settings;
+    return Array.isArray(g) ? g : [];
+  };
+
+  /**
+   * Which mode the device is in RIGHT NOW: "on" = the per-room settings apply, "off" =
+   * the globals do, null = unknown or no such mode.
+   *
+   * This is the switch itself, not a card-invented flag — so the card can render the
+   * surface that actually controls the next run. With it "off", every per-room value the
+   * card shows is inert, because the device never reads the saved per-room store in that
+   * mode; showing those chips there would be showing settings that do nothing.
+   */
+  proto.globalSettingsMode = function () {
+    const m = this.dashboardSnapshot()?.global_settings_mode;
+    return (m === "on" || m === "off") ? m : null;
+  };
+
+  /**
    * Whether the provider's edge-mopping control is meaningful on this device
    * (Q11/CARD-8). Defaults true when the snapshot omits the key -- mirrors
    * supportsBaseStation and the Eufy adapter's own default, so an older

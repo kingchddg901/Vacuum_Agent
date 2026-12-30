@@ -1419,6 +1419,8 @@
     "start_cleaning": "Reinigung starten",
     "strict_order_on_label": "Strikte Reihenfolge: EIN",
     "strict_order_on_text": "Strikte Reihenfolge EIN — Räume werden nacheinander in der angezeigten Reihenfolge gereinigt (langsamer: eine Stationsfahrt zwischen den Räumen).",
+    "global_settings_title": "Einstellungen für diesen Durchgang",
+    "global_settings_note": "Die raumweisen Einstellungen Ihres Roboters sind ausgeschaltet, daher gelten diese für jeden Raum in diesem Durchgang.",
     "trouble_note_title": "Dieser Raum wurde in {pct}% der letzten Läufe verpasst. Prüfe auf Hindernisse oder Kartengenauigkeit.",
     "trust_learning": "Lernt",
     "trust_reliable": "Zuverlässig",

@@ -1681,6 +1681,8 @@
     "start_cleaning": "Spustit úklid",
     "strict_order_on_label": "Přesné pořadí: ZAP",
     "strict_order_on_text": "Přesné pořadí ZAP — místnosti se budou uklízet postupně po jedné v zobrazeném pořadí (pomalejší: cesta do doku mezi místnostmi).",
+    "global_settings_title": "Nastavení tohoto úklidu",
+    "global_settings_note": "Nastavení jednotlivých místností je u vašeho robota vypnuté, takže toto platí pro všechny místnosti v tomto úklidu.",
     "trouble_note_title": "Tato místnost byla vynechána v {pct}% nedávných běhů. Zvažte kontrolu překážek nebo přesnosti mapy.",
     "trust_learning": "Učí se",
     "trust_reliable": "Spolehlivý",

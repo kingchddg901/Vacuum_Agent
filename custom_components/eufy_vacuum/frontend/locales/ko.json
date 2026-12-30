@@ -1706,6 +1706,8 @@
     "start_cleaning": "청소 시작",
     "strict_order_on_label": "엄격한 순서: 켬",
     "strict_order_on_text": "엄격한 순서 켬 — 표시된 순서대로 한 번에 한 방씩 청소합니다 (느림: 방 사이마다 도크 왕복).",
+    "global_settings_title": "이번 청소 설정",
+    "global_settings_note": "로봇의 방별 설정이 꺼져 있어 이 설정이 이번 청소의 모든 방에 적용됩니다.",
     "trouble_note_title": "이 방은 최근 실행의 {pct}%에서 청소되지 않았습니다. 장애물이나 지도 정확도를 확인해 보세요.",
     "trust_learning": "학습 중",
     "trust_reliable": "신뢰 가능",

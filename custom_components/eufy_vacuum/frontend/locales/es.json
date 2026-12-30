@@ -1433,6 +1433,8 @@
     "start_cleaning": "Iniciar limpieza",
     "strict_order_on_label": "Orden estricto: ACTIVADO",
     "strict_order_on_text": "Orden estricto ACTIVADO; las habitaciones se limpiarán de una en una en el orden mostrado (más lento: un viaje a la base entre habitaciones).",
+    "global_settings_title": "Ajustes de esta limpieza",
+    "global_settings_note": "Los ajustes por habitación de tu robot están desactivados, así que estos se aplican a todas las habitaciones de esta limpieza.",
     "trouble_note_title": "Esta habitación se omitió en el {pct}% de las limpiezas recientes. Considera revisar si hay obstáculos o la precisión del mapa.",
     "trust_learning": "Aprendiendo",
     "trust_reliable": "Fiable",

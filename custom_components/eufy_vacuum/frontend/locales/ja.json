@@ -1706,6 +1706,8 @@
     "start_cleaning": "清掃を開始",
     "strict_order_on_label": "厳密な順序: オン",
     "strict_order_on_text": "厳密な順序オン — 表示された順に部屋を1つずつ清掃します（部屋の間にドックへの移動があり遅くなります）。",
+    "global_settings_title": "この運転の設定",
+    "global_settings_note": "ロボットの部屋ごとの設定がオフのため、これらはこの運転のすべての部屋に適用されます。",
     "trouble_note_title": "この部屋は最近の実行の{pct}%で清掃されませんでした。障害物やマップの精度を確認してください。",
     "trust_learning": "学習中",
     "trust_reliable": "信頼できる",

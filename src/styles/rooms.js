@@ -176,6 +176,40 @@ export const roomStyles = `
     min-width: 0;
   }
 
+  /* "This run's settings" — the global Custom panel, a sibling run-option block to the
+     order advisory above (same call, same per-run lifetime), so it borrows that block's
+     informational treatment rather than inventing a second one. Rendered only while the
+     device is in global settings mode. */
+  .evcc-global-settings {
+    margin-top: 6px;
+    padding: 7px 10px;
+    border-radius: var(--evcc-radius-inner, 8px);
+    background: color-mix(in srgb, var(--evcc-text-muted) 8%, transparent);
+    border: 1px solid color-mix(in srgb, var(--evcc-text-muted) 20%, transparent);
+    color: var(--evcc-text-muted);
+    font-size: 0.78rem;
+    line-height: 1.4;
+  }
+
+  .evcc-global-settings-title {
+    font-weight: 600;
+    color: var(--evcc-text-primary);
+  }
+
+  .evcc-global-settings-note {
+    margin-top: 2px;
+  }
+
+  /* The selects wrap rather than riding one nowrap line: four axes at a 360px width with
+     a large accessibility font is the shape that overflows, and this block sits in the
+     same tab the incomplete-run banner spec measures. */
+  .evcc-global-settings-rows {
+    margin-top: 6px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
   .evcc-rooms-inline-actions {
     display: flex;
     align-items: center;

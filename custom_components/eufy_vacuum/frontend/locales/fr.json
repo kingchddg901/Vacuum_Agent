@@ -1433,6 +1433,8 @@
     "start_cleaning": "Démarrer le nettoyage",
     "strict_order_on_label": "Ordre strict : ACTIVÉ",
     "strict_order_on_text": "Ordre strict ACTIVÉ — les pièces seront nettoyées une à une dans l'ordre affiché (plus lent : un passage par la station entre les pièces).",
+    "global_settings_title": "Réglages de ce passage",
+    "global_settings_note": "Les réglages par pièce de votre robot sont désactivés : ceux-ci s’appliquent donc à toutes les pièces de ce passage.",
     "trouble_note_title": "Cette pièce a été manquée dans {pct} % des exécutions récentes. Envisagez de vérifier les obstacles ou la précision de la carte.",
     "trust_learning": "Apprentissage",
     "trust_reliable": "Fiable",

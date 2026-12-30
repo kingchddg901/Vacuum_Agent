@@ -712,6 +712,8 @@ proto.renderRoomsActionBar = function (
 
       ${this._renderPanelSequenceOverride(cardState)}
 
+      ${this._renderGlobalSettingsPanel(cardState)}
+
       ${showPrimaryConfirmCancel ? `
         <div class="evcc-rooms-inline-actions">
           <button
@@ -1929,6 +1931,42 @@ proto.renderRoomCard = function (room, state) {
    * (`state/sequence-override.js`), so the surfaces cannot drift on what a state
    * MEANS — only on whether they render it. Keep it that way.
    */
+  /**
+   * THIS RUN'S SETTINGS — the global Custom panel, for a device whose per-room and global
+   * settings are mutually exclusive MODES rather than layers (Dreame).
+   *
+   * Rendered ONLY while the device is in global mode (`switch.<obj>_customized_cleaning`
+   * off), because that is the only mode these values reach. It is not hidden to keep the
+   * panel tidy: in the OTHER mode the backend no-ops and the device ignores them, so a
+   * visible control there would be a lie. The mode is read from the switch itself rather
+   * than from a card flag, so the card always shows the surface that actually controls
+   * the next run.
+   *
+   * The note is the load-bearing half. In this mode every per-room value the rooms list
+   * shows is INERT — the device never reads its saved per-room store while the switch is
+   * off — and nothing else on screen says so.
+   *
+   * Empty string for every brand without such a mode, which is all of them but one.
+   */
+  proto._renderGlobalSettingsPanel = function (cardState) {
+    const spec = cardState?.globalSettings?.() ?? [];
+    if (!spec.length) return "";
+    if (cardState.globalSettingsMode?.() !== "off") return "";
+
+    const rows = this._renderNativeSettingRows?.(cardState, spec, {
+      action: "global-native-setting",
+      read: (key, dflt) => cardState.globalSettingValue?.(key, dflt),
+    }) ?? "";
+    if (!rows) return "";
+
+    return `
+      <div class="evcc-global-settings">
+        <div class="evcc-global-settings-title">${this.t("rooms.global_settings_title")}</div>
+        <div class="evcc-global-settings-note">${this.t("rooms.global_settings_note")}</div>
+        <div class="evcc-global-settings-rows">${rows}</div>
+      </div>`;
+  };
+
   proto._renderPanelSequenceOverride = function (cardState) {
     const vid = cardState?.config?.vacuum_entity_id;
     if (!vid) return "";

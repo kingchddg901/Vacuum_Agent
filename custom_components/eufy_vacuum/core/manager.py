@@ -6171,6 +6171,32 @@ class EufyVacuumManager:
             for _p in (((_adapter_cfg.get("zone") or {}).get("global_precall") or {}).get("settings") or [])
             if _p.get("key") and _p.get("options")
         ]
+        # THE DEVICE'S GLOBAL SETTING AXES + WHICH MODE IT IS IN, for a brand whose
+        # per-room and global settings are mutually exclusive MODES rather than layers
+        # (Dreame). Same projection as zone_settings above, from dispatch.global_settings —
+        # one declared spec serves both, because the axes belong to the device.
+        #
+        # THE MODE IS READ FROM THE SWITCH ITSELF, not from anything the card holds. That
+        # is the whole design: with the gate OFF the device never reads its saved per-room
+        # store, so every per-room value the card shows is inert and the globals are what
+        # the next run uses. The card needs the mode to render the surface that actually
+        # controls that run. None = unknown, or a brand with no such mode.
+        _gs_cfg = ((_adapter_cfg.get("dispatch") or {}).get("global_settings")) or {}
+        global_settings = [
+            {"key": _p.get("key"), "label": _p.get("label") or _p.get("key"),
+             "options": _p.get("options") or [], "default": _p.get("default")}
+            for _p in (_gs_cfg.get("settings") or [])
+            if _p.get("key") and _p.get("options")
+        ]
+        global_settings_mode = None
+        if _gs_cfg.get("gate_switch_suffix"):
+            _gate_state = self.hass.states.get(
+                f"switch.{vacuum_entity_id.split('.', 1)[-1]}"
+                f"_{_gs_cfg['gate_switch_suffix']}"
+            )
+            if _gate_state is not None and _gate_state.state in ("on", "off"):
+                global_settings_mode = _gate_state.state
+
         # Per-clean zone cap surfaced to the card so the draw stops at the brand limit
         # (Eufy 10, Roborock S6 5). Per-zone SIZE limits are enforced server-side at dispatch.
         zone_max = int(_caps_cfg.get("zone_max", 10) or 10)
@@ -6363,6 +6389,8 @@ class EufyVacuumManager:
             "supports_zone_clean": supports_zone_clean,
             "supports_goto": supports_goto,
             "zone_settings": zone_settings,
+            "global_settings": global_settings,
+            "global_settings_mode": global_settings_mode,
             "zone_max": zone_max,
             "zone_bounds": zone_bounds,
             "supports_water_control": supports_water_control,

@@ -1419,6 +1419,8 @@
     "start_cleaning": "Schoonmaken starten",
     "strict_order_on_label": "Strikte volgorde: AAN",
     "strict_order_on_text": "Strikte volgorde AAN — kamers worden één voor één schoongemaakt in de getoonde volgorde (langzamer: een dockbezoek tussen kamers).",
+    "global_settings_title": "Instellingen voor deze beurt",
+    "global_settings_note": "De instellingen per kamer van je robot staan uit, dus deze gelden voor elke kamer in deze beurt.",
     "trouble_note_title": "Deze kamer is in {pct}% van de recente runs gemist. Controleer op obstakels of kaartnauwkeurigheid.",
     "trust_learning": "Aan het leren",
     "trust_reliable": "Betrouwbaar",
