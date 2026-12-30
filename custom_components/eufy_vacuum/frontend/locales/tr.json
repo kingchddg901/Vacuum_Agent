@@ -1683,6 +1683,8 @@
     "strict_order_on_text": "Katı sıra AÇIK — odalar gösterilen sırada teker teker temizlenecek (daha yavaş: odalar arasında istasyona uğrama).",
     "global_settings_title": "Bu temizliğin ayarları",
     "global_settings_note": "Robotunuzun oda bazlı ayarları kapalı, bu yüzden bunlar bu temizlikteki tüm odalar için geçerli.",
+    "global_settings_phase_note": "Her aşama farklı olabilir — değiştirmedikleriniz yukarıdaki ayarları izler.",
+    "global_settings_phase": "Aşama {n} — {label}",
     "trouble_note_title": "Bu oda, son çalışmaların %{pct}'inde atlandı. Engelleri veya harita doğruluğunu kontrol etmeyi düşünün.",
     "trust_learning": "Öğreniyor",
     "trust_reliable": "Güvenilir",

@@ -6188,6 +6188,31 @@ class EufyVacuumManager:
             for _p in (_gs_cfg.get("settings") or [])
             if _p.get("key") and _p.get("options")
         ]
+        # THE PHASE OUTLINE, BOTH SHAPES. The snapshot cannot see the card's unsaved
+        # strict-order toggle, and on a path-optimising brand that toggle is exactly what
+        # turns one batch phase into one per room -- so projecting a single shape would show
+        # the owner two stages for a run that will have five, and an override would land on
+        # the wrong one. Both are projected and the CARD picks by its own toggle: one
+        # derivation owner, no phase logic card-side. Identical lists on a brand or a
+        # stepped queue where the flag changes nothing, which costs only this comment.
+        global_settings_phases: list[dict[str, Any]] = []
+        global_settings_phases_strict: list[dict[str, Any]] = []
+        if _gs_cfg:
+            try:
+                global_settings_phases = self.run_plan.project_run_phases(
+                    vacuum_entity_id=vacuum_entity_id, map_id=str(map_id), strict_order=False,
+                )
+                global_settings_phases_strict = self.run_plan.project_run_phases(
+                    vacuum_entity_id=vacuum_entity_id, map_id=str(map_id), strict_order=True,
+                )
+            except Exception:  # noqa: BLE001
+                # An outline is a nicety; the snapshot is not. A brand whose queue cannot
+                # be projected renders the base block only, which is the pre-per-stage
+                # behaviour, rather than failing the whole card.
+                _LOGGER.debug(
+                    "global settings: phase outline unavailable for %s",
+                    vacuum_entity_id, exc_info=True,
+                )
         global_settings_mode = None
         if _gs_cfg.get("gate_switch_suffix"):
             _gate_state = self.hass.states.get(
@@ -6391,6 +6416,8 @@ class EufyVacuumManager:
             "zone_settings": zone_settings,
             "global_settings": global_settings,
             "global_settings_mode": global_settings_mode,
+            "global_settings_phases": global_settings_phases,
+            "global_settings_phases_strict": global_settings_phases_strict,
             "zone_max": zone_max,
             "zone_bounds": zone_bounds,
             "supports_water_control": supports_water_control,
@@ -7463,6 +7490,7 @@ class EufyVacuumManager:
         pause_timeout_minutes_override: int | None = None,
         strict_order: bool = False,
         global_settings: dict[str, Any] | None = None,
+        global_settings_by_phase: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         """Start selected rooms using the current queue/payload for one map.
 
@@ -7609,19 +7637,27 @@ class EufyVacuumManager:
         # cannot be armed on it; applying without a sound restore would leave the job's
         # settings on the device for the next clean the owner starts from the vendor app —
         # exactly the failure recorded above. A phased caller is told, not silently served.
-        _applied_globals = False
-        if global_settings:
-            if len(start_plan.get("phases") or []) <= 1:
-                _applied_globals = await self._apply_run_global_settings(
-                    vacuum_entity_id=vacuum_entity_id, settings=global_settings,
-                )
-            else:
-                _LOGGER.warning(
-                    "global_settings ignored for %s: this is a SEQUENCED run (%d phases) and "
-                    "per-phase global settings are not wired yet; the run uses the device's "
-                    "current settings",
-                    vacuum_entity_id, len(start_plan.get("phases") or []),
-                )
+        # GLOBAL-MODE SETTINGS, phase 0. The request is REMEMBERED for the whole job
+        # because a sequenced run dispatches its later phases from jobs/phase_runner.py,
+        # long after this call has returned.
+        #
+        # No longer atomic-only: the restore is armed on EVENT_JOB_FINISHED, which every
+        # exit fires, so a phased run can apply per phase and still be put back exactly
+        # once at the end. The dock-based arming this used to do could not tell a
+        # between-phase dock from the end of the job.
+        self.dispatch.remember_run_global_request(
+            vacuum_entity_id=vacuum_entity_id,
+            base=global_settings,
+            by_phase=global_settings_by_phase,
+        )
+        _applied_globals = await self._apply_run_global_settings(
+            vacuum_entity_id=vacuum_entity_id,
+            settings=self.dispatch.resolve_run_global_settings(
+                vacuum_entity_id=vacuum_entity_id,
+                phase_index=0,
+                resolved_rooms=list(payload_state.get("resolved_rooms", [])),
+            ),
+        )
 
         try:
             await self._dispatch_clean_payload(
@@ -7635,14 +7671,7 @@ class EufyVacuumManager:
             raise
 
         if _applied_globals:
-            # Restore when the robot actually finishes — the same armed listener the zone
-            # flip uses. Sound here precisely BECAUSE this branch is atomic-only.
-            self.dispatch._arm_global_settings_restore(
-                vacuum_entity_id=vacuum_entity_id,
-                restore=lambda: self._restore_run_global_settings(
-                    vacuum_entity_id=vacuum_entity_id,
-                ),
-            )
+            self.dispatch._arm_job_finished_restore(vacuum_entity_id=vacuum_entity_id)
 
         # Attach the phase sequence only for a genuine sequenced job (>1 phase).
         # An ATOMIC job leaves the phase keys absent, keeping the active-job snapshot

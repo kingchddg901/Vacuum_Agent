@@ -806,6 +806,70 @@ export function applyMapState(proto) {
     return out;
   };
 
+  // --- PER-PHASE overrides -----------------------------------------------------------
+  // Keyed by phase index. Sparse on purpose: a phase with no entry inherits the base, so
+  // only what differs is held, and only what differs is sent.
+  proto._globalPhaseDraft = null;
+  // The phase COUNT the draft was built against. Toggling strict order re-shapes the
+  // phases (a path-optimising brand goes from one batch phase to one per room), so an
+  // override keyed to "phase 2" can stop meaning anything at all. Clearing on a count
+  // change is the safe rule: a stale key would otherwise land on a different phase than
+  // the owner picked, silently.
+  proto._globalPhaseDraftFor = 0;
+
+  proto.globalPhaseSettingValue = function (idx, key, dflt) {
+    const d = this._globalPhaseDraft;
+    const row = d && d[String(idx)];
+    return (row && row[key] != null) ? row[key] : dflt;
+  };
+
+  proto.setGlobalPhaseSetting = function (idx, key, value) {
+    if (!this._globalPhaseDraft) this._globalPhaseDraft = {};
+    const k = String(idx);
+    if (!this._globalPhaseDraft[k]) this._globalPhaseDraft[k] = {};
+    this._globalPhaseDraft[k][key] = value;
+  };
+
+  /** Drop the per-phase draft when the phase list changes shape. Call on render. */
+  proto.syncGlobalPhaseDraft = function () {
+    const n = (this.globalSettingsPhases?.() ?? []).length;
+    if (n !== this._globalPhaseDraftFor) {
+      this._globalPhaseDraft = null;
+      this._globalPhaseDraftFor = n;
+    }
+    return n;
+  };
+
+  /**
+   * The {phaseIndex: {axis: token}} map to send as global_settings_by_phase.
+   *
+   * ONLY THE DIFFERENCES FROM THE BASE. Sending a phase's full set would be the same
+   * values twice and would freeze the base's defaults into every phase, so a later change
+   * to the base would silently not reach them. Empty unless the device is in global mode,
+   * for the same reason globalSettingsPayload is.
+   */
+  proto.globalSettingsByPhasePayload = function () {
+    const out = {};
+    if (this.globalSettingsMode?.() !== "off") return out;
+    const d = this._globalPhaseDraft;
+    if (!d) return out;
+    const phases = this.globalSettingsPhases?.() ?? [];
+    for (const ph of phases) {
+      const idx = String(ph?.index);
+      const row = d[idx];
+      if (!row) continue;
+      const diff = {};
+      for (const p of (this.globalSettings?.() ?? [])) {
+        if (!p || !p.key) continue;
+        const chosen = row[p.key];
+        if (chosen == null || chosen === "") continue;
+        if (chosen !== this.globalSettingValue(p.key, p.default)) diff[p.key] = chosen;
+      }
+      if (Object.keys(diff).length) out[idx] = diff;
+    }
+    return out;
+  };
+
   /**
    * Convert ONE pct rect (0-100 of the SQUARE map container) into a normalized
    * [x0,y0,x1,y1] in the live-map IMAGE frame (fractions 0-1, top-left origin) —

@@ -189,6 +189,22 @@ export function applyRoomsBindings(proto) {
     this.card._state.setGlobalSetting?.(sel.dataset.settingKey, sel.value);
   });
 
+  // Per-phase override selects. ONE delegated handler over an attribute-PREFIX selector:
+  // the action carries the phase index (`global-phase-setting-<n>`), so the index comes
+  // from the element that fired rather than from anything the handler closes over, and two
+  // phases cannot be mixed up.
+  //
+  // `_onAll` (bindings/core.js), not `$$` — the card has no `$$`, and reaching for one
+  // through `?.` would have made this a silent no-op: the panel would render, every pick
+  // would do nothing, and the renderer tests would still pass.
+  this.card._onAll?.("[data-action^='global-phase-setting-']", "change", (e) => {
+    e.stopPropagation();
+    const sel = e.currentTarget || e.target;
+    const idx = String(sel.getAttribute("data-action") || "")
+      .replace("global-phase-setting-", "");
+    this.card._state.setGlobalPhaseSetting?.(idx, sel.dataset.settingKey, sel.value);
+  });
+
   // Strict-order opt-in toggle (per-run) in the order-advisory block.
   this.card._on(
     this.card.$("[data-action='toggle-strict-order']"),

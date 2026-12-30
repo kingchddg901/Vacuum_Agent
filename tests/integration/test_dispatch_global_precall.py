@@ -95,6 +95,23 @@ from the zone path in test_dispatch_zone_clean.py.
 [RGS-10] the snapshot's mode MIRRORS the gate switch -- on/off, and None for an absent
         switch, an unreadable state, or a brand with no such mode. The card renders the
         panel off this, so a wrong value here shows a control the device would refuse.
+
+PER-PHASE (the request outlives the call that carried it):
+[RGS-11] a phase inherits the BASE and its own override wins key by key -- it never has
+        to restate a full set.
+[RGS-12] phase keys normalise from the strings a service call delivers; a str/int
+        mismatch would look exactly like "this phase has no override".
+[RGS-13] THE WATER FLOOR. A phase whose rooms ask for no mop mode has its water lowered
+        to the dry rung and its mode to the dry one, EVEN WHEN ITS OWN OVERRIDE SAYS
+        OTHERWISE -- a device-global water value cannot be zeroed per room, so a wet
+        override would wet every room in that phase. An EMPTY room list is not evidence
+        of dryness and must not trigger it.
+[RGS-14] the restore fires on EVENT_JOB_FINISHED, which is the ONLY place that sees all
+        three exits (lifecycle / pause-timeout / path-blocker). Parametrised over the
+        shapes those three send.
+[RGS-15] an event for ANOTHER vacuum does not restore this one.
+[RGS-16] the request dies with the job: a second job does not inherit the first's
+        settings, and re-arming does not leak a listener.
 """
 
 from __future__ import annotations
@@ -1345,3 +1362,258 @@ async def test_rgs10b_mode_is_none_without_a_gate_or_a_declaration(hass, manager
     snap = manager.get_dashboard_snapshot(vacuum_entity_id=_DVAC, map_id="1")
     assert snap["global_settings"] == []
     assert snap["global_settings_mode"] is None
+
+
+# --------------------------------------------------------------------------- #
+# PER-PHASE: the remembered request, the floor, and the job-scoped restore
+# --------------------------------------------------------------------------- #
+
+def _remember(manager, base, by_phase=None):
+    manager.dispatch.remember_run_global_request(
+        vacuum_entity_id=_DVAC, base=base, by_phase=by_phase,
+    )
+
+
+def _mop_room(**kw):
+    return {"room_id": 1, "clean_mode": "mop", **kw}
+
+
+def _vac_room(**kw):
+    return {"room_id": 2, "clean_mode": "vacuum", **kw}
+
+
+async def test_rgs11_a_phase_inherits_the_base_and_overrides_key_by_key(hass, manager):
+    """[RGS-11]"""
+    _register_global_settings(hass)
+    _remember(manager, {"suction": "turbo", "route": "standard"}, {1: {"suction": "quiet"}})
+
+    phase0 = manager.dispatch.resolve_run_global_settings(
+        vacuum_entity_id=_DVAC, phase_index=0, resolved_rooms=[_mop_room()])
+    phase1 = manager.dispatch.resolve_run_global_settings(
+        vacuum_entity_id=_DVAC, phase_index=1, resolved_rooms=[_mop_room()])
+
+    assert phase0 == {"suction": "turbo", "route": "standard"}
+    assert phase1 == {"suction": "quiet", "route": "standard"}, "route must survive from the base"
+
+
+async def test_rgs12_phase_keys_normalise_from_service_strings(hass, manager):
+    """[RGS-12] A service call delivers object keys as STRINGS. Left unnormalised, every
+    lookup by int misses and the override silently never applies."""
+    _register_global_settings(hass)
+    _remember(manager, {"suction": "turbo"}, {"1": {"suction": "quiet"}})
+
+    got = manager.dispatch.resolve_run_global_settings(
+        vacuum_entity_id=_DVAC, phase_index=1, resolved_rooms=[_mop_room()])
+    assert got == {"suction": "quiet"}
+
+
+@pytest.mark.parametrize("override", [{}, {"water": "wet"}, {"mode": "vacuum_then_mop"}])
+async def test_rgs13_a_dry_phase_cannot_be_given_wet_water(hass, manager, override):
+    """[RGS-13] THE FLOOR, and the parametrisation is the point: it holds whether the
+    phase asked for wet water, asked for a mop MODE, or asked for nothing at all."""
+    _register_global_settings(hass)
+    _remember(manager, {"water": "wet", "mode": "vacuum_then_mop", "suction": "turbo"},
+              {0: override})
+
+    from custom_components.eufy_vacuum.adapters.dreame import vocabulary
+
+    got = manager.dispatch.resolve_run_global_settings(
+        vacuum_entity_id=_DVAC, phase_index=0, resolved_rooms=[_vac_room(), _vac_room()])
+
+    # ⚠ THE MODE IS THE LOAD-BEARING HALF ON THIS BRAND, and the first draft of this test
+    # asserted water == "off" and failed. Dreame's global wetness axis HAS NO OFF -- its
+    # own vocabulary says so ("Min is 1 -- THERE IS NO 0/off (carpet no-water is the mode
+    # downgrade)") -- so the lowest rung is `slightly_dry` and lowering water ALONE would
+    # still put water on a dry phase's floor. Dropping the MODE to vacuum is what actually
+    # keeps it dry. Both are asserted, and the water rung is read from the declared list
+    # rather than named, so a brand that does have an off is covered by the same line.
+    dry_rung = [o["value"] for o in vocabulary.WATER_LEVEL_OPTIONS][0]
+    assert got["water"] == dry_rung, "a vacuum-only phase kept a wetter rung than its lowest"
+    assert got["mode"] == "vacuum", (
+        "a vacuum-only phase kept a mop mode -- on Dreame this, not the water rung, is what "
+        "stops water reaching the floor"
+    )
+    assert got["suction"] == "turbo", "the floor must not touch axes it is not about"
+
+
+async def test_rgs13b_one_mop_room_is_enough_and_no_rooms_is_not_evidence(hass, manager):
+    """[RGS-13] Both sides of the predicate. A mixed phase keeps the wet value (a mop room
+    needs it); an EMPTY room list means "unknown", not "dry", and must not lower anything
+    -- inferring dryness from absence is how a guard starts rewriting correct settings."""
+    _register_global_settings(hass)
+    _remember(manager, {"water": "wet", "mode": "mop"})
+
+    mixed = manager.dispatch.resolve_run_global_settings(
+        vacuum_entity_id=_DVAC, phase_index=0, resolved_rooms=[_vac_room(), _mop_room()])
+    assert mixed["water"] == "wet"
+
+    unknown = manager.dispatch.resolve_run_global_settings(
+        vacuum_entity_id=_DVAC, phase_index=0, resolved_rooms=[])
+    assert unknown["water"] == "wet"
+
+
+@pytest.mark.parametrize("extra", [
+    {},                                       # lifecycle: the plain finalize
+    {"reason": "pause_timeout"},              # pause-timeout cancellation
+    {"reason": "path_blocked", "cancelled": True},   # path-blocker forced cancel
+])
+async def test_rgs14_the_restore_fires_on_job_finished_however_the_job_ended(hass, manager, extra):
+    """[RGS-14] Wiring the restore to completion alone would leave the owner's device on
+    the job's settings after any cancel -- a guard that exists and reads as complete.
+    All three exits build their payload with job_finished_event_data, so the EVENT is the
+    one hook that sees every one of them."""
+    from custom_components.eufy_vacuum.const import EVENT_JOB_FINISHED
+
+    _register_global_settings(hass)
+    _global_entities(hass, gate="off", suction="standard")
+    _recording_services(hass)
+    _remember(manager, {"suction": "turbo"})
+
+    assert await manager._apply_run_global_settings(
+        vacuum_entity_id=_DVAC,
+        settings=manager.dispatch.resolve_run_global_settings(
+            vacuum_entity_id=_DVAC, phase_index=0, resolved_rooms=[_mop_room()]),
+    ) is True
+    manager.dispatch._arm_job_finished_restore(vacuum_entity_id=_DVAC)
+    await hass.async_block_till_done()
+    assert hass.states.get("select.robin_suction_level").state == "turbo"
+
+    hass.bus.async_fire(EVENT_JOB_FINISHED, {"vacuum_entity_id": _DVAC, "map_id": "1", **extra})
+    await hass.async_block_till_done()
+
+    assert hass.states.get("select.robin_suction_level").state == "standard"
+
+
+async def test_rgs15_another_vacuums_job_does_not_restore_this_one(hass, manager):
+    """[RGS-15] One bus, every vacuum's events on it."""
+    from custom_components.eufy_vacuum.const import EVENT_JOB_FINISHED
+
+    _register_global_settings(hass)
+    _global_entities(hass, gate="off", suction="standard")
+    _recording_services(hass)
+    _remember(manager, {"suction": "turbo"})
+
+    await manager._apply_run_global_settings(
+        vacuum_entity_id=_DVAC,
+        settings=manager.dispatch.resolve_run_global_settings(
+            vacuum_entity_id=_DVAC, phase_index=0, resolved_rooms=[_mop_room()]),
+    )
+    manager.dispatch._arm_job_finished_restore(vacuum_entity_id=_DVAC)
+    await hass.async_block_till_done()
+
+    hass.bus.async_fire(EVENT_JOB_FINISHED, {"vacuum_entity_id": "vacuum.someone_else", "map_id": "1"})
+    await hass.async_block_till_done()
+
+    assert hass.states.get("select.robin_suction_level").state == "turbo", (
+        "another vacuum's job restored this one"
+    )
+
+
+async def test_rgs16_the_request_dies_with_the_job(hass, manager):
+    """[RGS-16] A second run must not inherit the first's settings, and re-arming must not
+    leak a listener -- two armed subscriptions would both schedule a restore."""
+    from custom_components.eufy_vacuum.const import EVENT_JOB_FINISHED
+
+    _register_global_settings(hass)
+    _global_entities(hass, gate="off", suction="standard")
+    _recording_services(hass)
+    _remember(manager, {"suction": "turbo"})
+    manager.dispatch._arm_job_finished_restore(vacuum_entity_id=_DVAC)
+    manager.dispatch._arm_job_finished_restore(vacuum_entity_id=_DVAC)   # re-arm, no leak
+
+    await manager._restore_run_global_settings(vacuum_entity_id=_DVAC)
+    await hass.async_block_till_done()
+
+    assert manager.dispatch.resolve_run_global_settings(
+        vacuum_entity_id=_DVAC, phase_index=0, resolved_rooms=[_mop_room()]) == {}
+
+    # And the event is now inert: nothing armed, nothing held.
+    hass.bus.async_fire(EVENT_JOB_FINISHED, {"vacuum_entity_id": _DVAC, "map_id": "1"})
+    await hass.async_block_till_done()
+
+
+async def test_rgs17_the_projection_takes_the_same_branch_as_the_real_plan(hass, manager):
+    """[RGS-17] THE ANCHOR for the replica in run_plan.project_run_phases.
+
+    That method re-spells the steps-vs-dispatch branch from _build_effective_start_plan
+    (including its forced strict_order=True for a stepped run) rather than extracting it,
+    because the real one owns the stash CONSUME and a snapshot must only PEEK. Two copies
+    of a decision drift silently, so this pins which builder each input reaches and with
+    what strict value -- the part a future edit to either copy would break.
+
+    The builders themselves are covered by the phase suites; what is NOT otherwise covered
+    is that the projection chooses between them the same way.
+    """
+    calls: list[tuple[str, bool]] = []
+
+    def _fake_dispatch_phases(**kw):
+        calls.append(("dispatch", bool(kw.get("strict_order"))))
+        return [{"resolved_rooms": [{"name": "Kitchen"}]}]
+
+    def _fake_steps_phases(**kw):
+        calls.append(("steps", bool(kw.get("strict_order"))))
+        return [{"resolved_rooms": [{"name": "Kitchen"}]},
+                {"resolved_rooms": [{"name": "Hallway"}]}]
+
+    rp = manager.run_plan
+    monkey = {
+        "_build_dispatch_phases": rp._build_dispatch_phases,
+        "_build_steps_phases": rp._build_steps_phases,
+        "_normalized": manager._normalized_managed_rooms_with_automation,
+        "get_queue_steps": manager.get_queue_steps,
+    }
+    rooms = {"1": {"room_id": 1, "name": "Kitchen", "enabled": True, "order": 1}}
+    try:
+        rp._build_dispatch_phases = _fake_dispatch_phases
+        rp._build_steps_phases = _fake_steps_phases
+        manager._normalized_managed_rooms_with_automation = lambda **kw: dict(rooms)
+
+        # 1. NO stops -> the dispatch builder, carrying the caller's strict value through.
+        manager.get_queue_steps = lambda **kw: {"steps": []}
+        for strict in (False, True):
+            calls.clear()
+            out = rp.project_run_phases(
+                vacuum_entity_id=_DVAC, map_id="1", strict_order=strict)
+            assert calls == [("dispatch", strict)], calls
+            assert [p["index"] for p in out] == [0]
+            assert out[0]["label"] == "Kitchen", "the label comes from the phase's own rooms"
+
+        # 2. WITH stops -> the steps builder, and strict is FORCED regardless of the
+        #    caller: a stepped run is a deliberate sequence, so the card's toggle cannot
+        #    reshape it. Getting this wrong would show a different stage count than the run.
+        # The fixture is DERIVED from the real vocabulary, not invented: the first draft
+        # used {"type": "room"} / {"type": "break"}, neither of which exists, so
+        # plan_is_sequenced answered False and the stepped branch was never reached -- the
+        # test passed through the wrong arm and the failure is what caught it.
+        from custom_components.eufy_vacuum.step_types import (
+            CLEANING_PHASE_TYPE, STEPPED_STEP_TYPES,
+        )
+        _break = sorted(STEPPED_STEP_TYPES)[0]
+        manager.get_queue_steps = lambda **kw: {
+            "steps": [{"type": CLEANING_PHASE_TYPE, "room_ids": [1]},
+                      {"type": _break},
+                      {"type": CLEANING_PHASE_TYPE, "room_ids": [2]}]
+        }
+        for strict in (False, True):
+            calls.clear()
+            out = rp.project_run_phases(
+                vacuum_entity_id=_DVAC, map_id="1", strict_order=strict)
+            assert calls == [("steps", True)], (strict, calls)
+            assert [p["index"] for p in out] == [0, 1]
+    finally:
+        rp._build_dispatch_phases = monkey["_build_dispatch_phases"]
+        rp._build_steps_phases = monkey["_build_steps_phases"]
+        manager._normalized_managed_rooms_with_automation = monkey["_normalized"]
+        manager.get_queue_steps = monkey["get_queue_steps"]
+
+
+async def test_rgs18_an_empty_queue_projects_no_phases(hass, manager):
+    """[RGS-18] No rooms queued is not "one phase", it is nothing to configure. Returning a
+    phantom phase here would render a stage block for a run that cannot start."""
+    orig = manager._normalized_managed_rooms_with_automation
+    try:
+        manager._normalized_managed_rooms_with_automation = lambda **kw: {}
+        assert manager.run_plan.project_run_phases(
+            vacuum_entity_id=_DVAC, map_id="1", strict_order=True) == []
+    finally:
+        manager._normalized_managed_rooms_with_automation = orig

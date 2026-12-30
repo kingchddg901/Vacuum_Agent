@@ -352,6 +352,30 @@ export function applyLearningState(proto) {
    * card shows is inert, because the device never reads the saved per-room store in that
    * mode; showing those chips there would be showing settings that do nothing.
    */
+  /**
+   * The phases THIS run would have, as the backend's own engine builds them:
+   * [{index, label}]. Empty on an atomic run (one phase, nothing to override per phase).
+   *
+   * PROJECTED, NEVER DERIVED HERE. Phases are engine- and option-dependent — a
+   * path-optimising brand emits one phase per ROOM under strict order while an atomic
+   * engine emits exactly one and ignores the flag, and breaks add their own — so a
+   * card-side derivation from queue_steps.breaks would disagree with the dispatch in at
+   * least two ways, and an override would land on the wrong phase. One owner.
+   */
+  proto.globalSettingsPhases = function () {
+    const snap = this.dashboardSnapshot();
+    // BOTH SHAPES ARE PROJECTED and the card picks by its OWN toggle, because the snapshot
+    // cannot see an unsaved strict-order choice -- and on a path-optimising brand that
+    // choice is exactly what turns one batch phase into one per room. Picking the wrong
+    // list would show stages that do not exist and land an override on the wrong one.
+    const key = (this.strictOrder?.() ? "global_settings_phases_strict" : "global_settings_phases");
+    const p = snap?.[key];
+    if (Array.isArray(p)) return p;
+    // An older backend sends neither; fall back to the non-strict key, then to nothing.
+    const base = snap?.global_settings_phases;
+    return Array.isArray(base) ? base : [];
+  };
+
   proto.globalSettingsMode = function () {
     const m = this.dashboardSnapshot()?.global_settings_mode;
     return (m === "on" || m === "off") ? m : null;

@@ -1159,6 +1159,9 @@ class EufyDashboardCard extends HTMLElement {
       // would no-op on.
       const globals = this._state?.globalSettingsPayload?.() ?? {};
       if (Object.keys(globals).length) data.global_settings = globals;
+      // Only the phases that DIFFER from the base; the backend inherits the rest.
+      const byPhase = this._state?.globalSettingsByPhasePayload?.() ?? {};
+      if (Object.keys(byPhase).length) data.global_settings_by_phase = byPhase;
       await this._hass.callService("eufy_vacuum", "start_selected_rooms", data);
     } catch (err) { this._startFailed(err); }
     finally { this._starting = false; this._render(); }

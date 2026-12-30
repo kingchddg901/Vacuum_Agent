@@ -22,7 +22,12 @@ production callers — ``start_selected_rooms``, ``jobs/phase_runner.py``,
 """
 
 from __future__ import annotations
-from ..profiles.room_profiles import may_wet_floor
+# BOTH predicates, and the choice between them is a safety decision, not a style one:
+# is_mop_clean_mode is STRICT (an unrecognised mode answers False) and may_wet_floor is
+# TOLERANT (a mode merely MENTIONING mopping answers True). The water floor in
+# resolve_run_global_settings asks "may this phase have wet water at all?", so it must use
+# the STRICT one -- a doubtful mode then lowers the water instead of permitting it.
+from ..profiles.room_profiles import is_mop_clean_mode, may_wet_floor
 
 import logging
 from collections.abc import Awaitable, Callable
@@ -34,6 +39,7 @@ from homeassistant.helpers import entity_registry as _er
 from homeassistant.helpers.event import async_track_state_change_event
 
 from ..adapters.registry import get_adapter_config as _get_adapter_config
+from ..const import EVENT_JOB_FINISHED
 
 # Domains whose CURRENT VALUE lives in the entity STATE rather than an attribute.
 # A platform fact, not a brand fact, so core decides it and no adapter declares it:
@@ -94,6 +100,17 @@ class DispatchManager:
         # as `_pushed_pre_call_values` above — a restart forgets it, which leaves the device
         # on the job's settings (logged, and the same known edge the zone flip has).
         self._run_global_restore: dict[str, dict[str, dict[str, Any]]] = {}
+        # WHAT THE CALLER ASKED FOR, for the life of one job, per vacuum:
+        # {vacuum: {"base": {axis: token}, "by_phase": {phase_index: {axis: token}}}}.
+        #
+        # A phased run dispatches its later phases from jobs/phase_runner.py, long after
+        # start_selected_rooms returned, so the request has to outlive the call that
+        # carried it. Same memory-only contract as the two dicts above: a restart forgets
+        # it, which leaves the device on the job's settings (logged, and the same known
+        # edge the zone flip has).
+        self._run_global_request: dict[str, dict[str, Any]] = {}
+        # The live EVENT_JOB_FINISHED subscription per vacuum, so re-arming cannot leak one.
+        self._run_global_unsub: dict[str, Any] = {}
 
     async def _dispatch_clean_payload(
         self,
@@ -396,6 +413,95 @@ class DispatchManager:
 
         holder["unsub"] = async_track_state_change_event(hass, [vacuum_entity_id], _on_state)
 
+    def remember_run_global_request(
+        self,
+        *,
+        vacuum_entity_id: str,
+        base: dict[str, str] | None,
+        by_phase: dict[Any, dict[str, str]] | None = None,
+    ) -> None:
+        """Hold one job's requested globals so later phases can read them.
+
+        Called once at job start. Stored UNRESOLVED: the per-phase merge and the safety
+        floor are applied at each dispatch, because a phase's rooms are what decide the
+        floor and those are not known for phase N at phase 0.
+        """
+        if not base and not by_phase:
+            self._run_global_request.pop(vacuum_entity_id, None)
+            return
+        self._run_global_request[vacuum_entity_id] = {
+            "base": dict(base or {}),
+            # Phase keys arrive from a service call, so they may be strings. Normalise to
+            # int once, here, rather than at every read -- a str/int mismatch would look
+            # exactly like "this phase has no override".
+            "by_phase": {
+                int(k): dict(v or {})
+                for k, v in (by_phase or {}).items()
+                if str(k).lstrip("-").isdigit()
+            },
+        }
+
+    def forget_run_global_request(self, *, vacuum_entity_id: str) -> None:
+        """Drop a finished job's request. Paired with the restore, not with the apply."""
+        self._run_global_request.pop(vacuum_entity_id, None)
+
+    def resolve_run_global_settings(
+        self,
+        *,
+        vacuum_entity_id: str,
+        phase_index: int | None = None,
+        resolved_rooms: list[dict[str, Any]] | None = None,
+    ) -> dict[str, str]:
+        """The axis->token set THIS phase should run with: base, then its own override.
+
+        A phase with no override inherits the base; that is the whole point of keeping
+        the two separate rather than demanding a full set per phase.
+
+        ⚠ THE WATER FLOOR IS NOT OVERRIDABLE, and it is the reason this returns a set
+        rather than the caller reading the dict itself. If no room in THIS phase asks for
+        a mop mode, the water axis is forced to its lowest declared rung and the mode axis
+        to the dry one -- even when the phase's own override says otherwise. A global
+        water setting cannot be zeroed per room, so a wet value on a vacuum-only phase
+        wets every room in it. Under-mopping is accepted over wet-mopping, the same
+        asymmetry `mixed_mode_water_policy: safest` already encodes for global_pre_calls.
+        An EMPTY room list is not evidence of dryness and does not trigger the floor.
+        """
+        held = self._run_global_request.get(vacuum_entity_id)
+        if not held:
+            return {}
+        out = dict(held.get("base") or {})
+        if phase_index is not None:
+            out.update((held.get("by_phase") or {}).get(int(phase_index)) or {})
+        if not out:
+            return {}
+
+        rooms = list(resolved_rooms or [])
+        if rooms and not any(is_mop_clean_mode(r.get("clean_mode")) for r in rooms):
+            gs = ((_get_adapter_config(vacuum_entity_id) or {}).get("dispatch", {})
+                  .get("global_settings") or {})
+            for spec in (gs.get("settings") or []):
+                key = spec.get("key")
+                if key not in out:
+                    continue
+                values = [o.get("value") for o in (spec.get("options") or []) if o.get("value")]
+                if not values:
+                    continue
+                # The declared option lists are ASCENDING (off -> high, vacuum -> both), the
+                # same ordering `rank` relies on, so the first entry is the dry rung.
+                if key == "water" and out[key] != values[0]:
+                    _LOGGER.debug(
+                        "global settings: phase %s has no mop room, lowering %s %r -> %r",
+                        phase_index, key, out[key], values[0],
+                    )
+                    out[key] = values[0]
+                elif key == "mode" and is_mop_clean_mode(out[key]):
+                    _LOGGER.debug(
+                        "global settings: phase %s has no mop room, mode %r -> %r",
+                        phase_index, out[key], values[0],
+                    )
+                    out[key] = values[0]
+        return out
+
     async def _apply_run_global_settings(
         self,
         *,
@@ -461,6 +567,52 @@ class DispatchManager:
         )
         return True
 
+    def _arm_job_finished_restore(self, *, vacuum_entity_id: str) -> None:
+        """Restore this vacuum's globals when its job ENDS, however it ends.
+
+        THREE EXITS, AND WIRING ONLY THE FIRST IS THE TRAP. A job finishes through
+        listeners/lifecycle.py (auto-finalization), listeners/pause_timeout.py (the paused
+        run auto-cancelled) or listeners/path_blockers.py (a forced cancel when remaining
+        rooms become unreachable). `clear_active_job` is NOT a shared chokepoint, so there
+        is no single function to hook -- but all three build their payload with
+        `job_finished_event_data`, so the EVENT is the one place that sees every exit. A
+        restore hooked to completion alone would leave the owner's device on the job's
+        settings after any cancel: a guard that exists, and reads as complete.
+
+        Not the vacuum-state listener `_arm_global_settings_restore` uses, either: a
+        SEQUENCED run docks BETWEEN phases, so "back at the dock" is not "job over" there
+        and that listener would restore before phase 2 ever dispatched.
+
+        `@callback` is load-bearing: an undecorated bus listener is dispatched to a worker
+        thread, which races a test reading the result synchronously (a CI red already paid
+        for once). Decorated, it runs inline on the event loop.
+
+        Idempotent by construction -- the restore pops its own state -- so a cancel racing
+        a finalize costs nothing. Re-arming is also safe: the previous unsub is called
+        first, so a job started while one was armed does not leak a listener.
+        """
+        hass = self._manager.hass
+        holder: dict[str, Any] = {}
+
+        prior = self._run_global_unsub.pop(vacuum_entity_id, None)
+        if prior is not None:
+            prior()
+
+        @callback
+        def _on_job_finished(event: Any) -> None:
+            if (event.data or {}).get("vacuum_entity_id") != vacuum_entity_id:
+                return
+            unsub = holder.pop("unsub", None)
+            if unsub is not None:
+                unsub()
+            self._run_global_unsub.pop(vacuum_entity_id, None)
+            hass.async_create_task(
+                self._restore_run_global_settings(vacuum_entity_id=vacuum_entity_id)
+            )
+
+        holder["unsub"] = hass.bus.async_listen(EVENT_JOB_FINISHED, _on_job_finished)
+        self._run_global_unsub[vacuum_entity_id] = holder["unsub"]
+
     async def _restore_run_global_settings(
         self,
         *,
@@ -474,6 +626,9 @@ class DispatchManager:
         from the owner's values instead of its own. Pops the state, so a second call (a
         cancel racing a finalize, say) is harmless.
         """
+        # The request dies with the job whether or not anything was applied: a run that
+        # never reached a dispatch must not leave its settings waiting for the next one.
+        self.forget_run_global_request(vacuum_entity_id=vacuum_entity_id)
         held = self._run_global_restore.pop(vacuum_entity_id, None)
         if not held:
             return

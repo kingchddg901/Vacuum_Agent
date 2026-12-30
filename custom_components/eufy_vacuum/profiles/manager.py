@@ -2196,6 +2196,7 @@ class ProfileManager:
         # and silently dropped from a profile (ISSUE #50). Forwarded unchanged — a profile
         # does not store globals, it passes the caller's through.
         global_settings: dict | None = None,
+        global_settings_by_phase: dict | None = None,
     ) -> dict[str, Any]:
         """Apply one saved run profile and start it through the normal protected path.
 
@@ -2297,6 +2298,7 @@ class ProfileManager:
             pause_timeout_minutes_override=pause_timeout_minutes_override,
             strict_order=_strict_order,
             global_settings=global_settings,
+            global_settings_by_phase=global_settings_by_phase,
         )
         # start_selected_rooms POPS the stashed steps only deep in _build_effective_start_plan,
         # which it never reaches when it returns early (blocked / confirmation-required without a

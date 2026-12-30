@@ -2282,6 +2282,27 @@ class PhaseRunner:
             # if the target has since reported something else.
             reuse_pushed_values=True,
         )
+        # GLOBAL-MODE SETTINGS FOR THIS PHASE. The sibling of the pre-call above and the
+        # same per-phase reasoning: read from THIS phase's own rooms, so a vacuum group
+        # then a mop group each run with their own. The difference is that these are a
+        # MODE rather than a push -- a no-op while the customized-cleaning gate is ON,
+        # because the per-room store owns that mode.
+        #
+        # The values come from the job's REMEMBERED request (base, then this phase's own
+        # override), not from anything re-read here: the owner chose them at start and a
+        # later phase must not invent a different base. The restore is armed on
+        # EVENT_JOB_FINISHED by the start path and fires ONCE, at the end -- never here,
+        # because the robot docks between phases and a per-phase restore would thrash it
+        # back to the owner's values before the next phase ever dispatched.
+        await self._manager._apply_run_global_settings(
+            vacuum_entity_id=vacuum_entity_id,
+            settings=self._manager.dispatch.resolve_run_global_settings(
+                vacuum_entity_id=vacuum_entity_id,
+                phase_index=_safe_int(job.get("current_phase_index"), 0),
+                resolved_rooms=list(job.get("resolved_rooms", [])),
+            ),
+            label="phase",
+        )
         await self._manager.active_job.apply_per_room_live_settings_awaited(
             vacuum_entity_id,
             list(job.get("resolved_rooms", [])),

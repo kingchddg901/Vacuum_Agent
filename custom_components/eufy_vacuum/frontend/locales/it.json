@@ -1423,6 +1423,8 @@
     "strict_order_on_text": "Ordine rigido ON — le stanze verranno pulite una alla volta nell'ordine mostrato (più lento: un viaggio alla base tra le stanze).",
     "global_settings_title": "Impostazioni di questa pulizia",
     "global_settings_note": "Le impostazioni per stanza del tuo robot sono disattivate, quindi queste valgono per tutte le stanze di questa pulizia.",
+    "global_settings_phase_note": "Ogni fase può essere diversa: ciò che non cambi segue le impostazioni qui sopra.",
+    "global_settings_phase": "Fase {n} — {label}",
     "trouble_note_title": "Questa stanza è stata saltata nel {pct}% delle esecuzioni recenti. Considera di controllare la presenza di ostacoli o la precisione della mappa.",
     "trust_learning": "Apprendimento",
     "trust_reliable": "Affidabile",

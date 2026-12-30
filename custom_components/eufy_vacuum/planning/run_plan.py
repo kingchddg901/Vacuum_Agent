@@ -913,6 +913,88 @@ class RunPlanManager:
                 _ph.setdefault("phase_type", CLEANING_PHASE_TYPE)
         return phases
 
+    def project_run_phases(
+        self,
+        *,
+        vacuum_entity_id: str,
+        map_id: str,
+        strict_order: bool = False,
+    ) -> list[dict[str, Any]]:
+        """An OUTLINE of the phases this run would have: ``[{index, label}]``.
+
+        For the card's per-stage override blocks. THE CARD CANNOT DERIVE THIS: phases are
+        engine- and option-dependent -- a path-optimising brand emits one per ROOM under
+        strict order while an atomic engine emits exactly one and ignores the flag, and a
+        stepped queue's breaks make their own -- so a card-side derivation would disagree
+        with the dispatch and an override would land on the wrong phase.
+
+        PURE, AND THAT IS LOAD-BEARING. ``_build_dispatch_phases`` and
+        ``_build_steps_phases`` have no side effects; the stash POP lives in
+        ``_build_effective_start_plan`` around them, and the live queue's own steps are
+        DERIVED (``get_queue_steps``), which is why "a preflight PEEK and the real dispatch
+        agree". NEVER call ``_build_effective_start_plan`` from a snapshot: it consumes the
+        stash, so a card refresh would eat a profile's steps before the dispatch saw them.
+
+        ⚠ REPLICA of the steps-vs-dispatch branch in ``_build_effective_start_plan``,
+        including its forced ``strict_order=True`` for a stepped run. Reconciled here
+        rather than extracted because that function owns the consume and this must only
+        peek. ANCHORED: ``[RGS-17]`` runs this against the builders themselves for both
+        shapes, so the copies cannot drift in silence.
+
+        ⚠ Reads ``managed_rooms`` where the real plan reads ``effective_rooms``. The
+        modifier-rule pass between them changes room SETTINGS and can renumber order, but
+        not membership -- so the COUNT is exact and a label can differ in order under an
+        active reorder rule. An outline, and named as one.
+        """
+        managed_rooms = self._manager._normalized_managed_rooms_with_automation(
+            vacuum_entity_id=vacuum_entity_id,
+            map_id=str(map_id),
+        )
+        queue_state = build_queue_from_managed_rooms(
+            vacuum_entity_id=vacuum_entity_id,
+            map_id=str(map_id),
+            managed_rooms=managed_rooms,
+        )
+        queue_room_ids = list(queue_state.get("queue_room_ids", []) or [])
+        if not queue_room_ids:
+            return []
+
+        _steps = (self._manager.get_queue_steps(
+            vacuum_entity_id=vacuum_entity_id, map_id=str(map_id),
+        ) or {}).get("steps")
+        if _steps and plan_is_sequenced(_steps):
+            phases = self._build_steps_phases(
+                vacuum_entity_id=vacuum_entity_id,
+                map_id=str(map_id),
+                effective_rooms=managed_rooms,
+                included_room_ids=set(queue_room_ids),
+                run_steps=_steps,
+                # Mirrors the plan: a stepped run WITH STOPS is a deliberate sequence, so
+                # strict order is forced there and the card's own toggle cannot change the
+                # shape. That is why this branch ignores `strict_order`.
+                strict_order=True,
+            )
+        else:
+            phases = self._build_dispatch_phases(
+                vacuum_entity_id=vacuum_entity_id,
+                map_id=str(map_id),
+                managed_rooms=managed_rooms,
+                queue_room_ids=queue_room_ids,
+                strict_order=bool(strict_order),
+            )
+
+        out: list[dict[str, Any]] = []
+        for i, ph in enumerate(phases or []):
+            if not isinstance(ph, dict):
+                continue
+            names = [
+                str(r.get("name") or r.get("room_id"))
+                for r in (ph.get("resolved_rooms") or [])
+                if isinstance(r, dict)
+            ]
+            out.append({"index": i, "label": ", ".join(n for n in names if n)})
+        return out
+
     def _build_steps_phases(
         self,
         *,

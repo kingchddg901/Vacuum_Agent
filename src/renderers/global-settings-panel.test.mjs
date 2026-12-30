@@ -44,10 +44,13 @@ function makeCard({ spec = SPEC, mode = "off", draft = {} } = {}) {
   const card = Object.create(proto);
   card.escapeHtml = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;")
     .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-  card.t = (key) => {
+  // Interpolates {name} placeholders, as the real t() does. Without this a parameterised
+  // key returns its template and an assertion on the rendered text fails for the harness's
+  // reason rather than the code's -- which is exactly how [GSP-8] first failed.
+  card.t = (key, vars) => {
     const v = enCatalog[key];
     assert.ok(typeof v === "string", `en.js has no key ${key}`);
-    return v;
+    return String(v).replace(/\{(\w+)\}/g, (m, k) => (vars && vars[k] != null ? vars[k] : m));
   };
   card.tVocab = (field, value, fallback) => enCatalog[`vocab.${field}.${value}`] ?? fallback;
   const state = {
@@ -130,4 +133,118 @@ test("[GSP-7] the zone panel still emits the zone binding — generalising the r
 
   assert.match(html, /data-action="zone-native-setting"/);
   assert.doesNotMatch(html, /global-native-setting/);
+});
+
+/* --- per-stage overrides -------------------------------------------------- */
+
+import { applyMapState } from "../state/map.js";
+import { applyLearningState } from "../state/learning.js";
+
+const PHASES = [
+  { index: 0, label: "Kitchen" },
+  { index: 1, label: "Bathroom, Hallway" },
+];
+
+function makePhaseCard({ phases = PHASES, mode = "off", base = {}, perPhase = {} } = {}) {
+  const { card } = makeCard({ mode });
+  const state = {
+    globalSettings: () => SPEC,
+    globalSettingsMode: () => mode,
+    globalSettingsPhases: () => phases,
+    globalSettingValue: (k, d) => (base[k] != null ? base[k] : d),
+    globalPhaseSettingValue: (i, k, d) => {
+      const row = perPhase[String(i)];
+      return row && row[k] != null ? row[k] : d;
+    },
+    syncGlobalPhaseDraft: () => phases.length,
+  };
+  return { card, state };
+}
+
+/** A real state object, for the payload/draft logic rather than the markup. */
+function makeState(snapshot) {
+  const proto = {};
+  applyMapState(proto);
+  applyLearningState(proto);
+  const st = Object.create(proto);
+  st.dashboardSnapshot = () => snapshot;
+  return st;
+}
+
+test("[GSP-8] one block per projected stage, each wired to its own index", () => {
+  const { card, state } = makePhaseCard();
+  const html = card._renderGlobalSettingsPanel(state);
+
+  assert.match(html, /data-action="global-phase-setting-0"/);
+  assert.match(html, /data-action="global-phase-setting-1"/);
+  assert.match(html, /Stage 1 — Kitchen/);
+  assert.match(html, /Stage 2 — Bathroom, Hallway/, "the index shown is 1-based, the key is not");
+});
+
+test("[GSP-9] a stage row falls back to the BASE value, not the axis default", () => {
+  // base suction=turbo, stage 1 overrides to quiet. Stage 0 must SHOW turbo -- showing
+  // the declared default would tell the owner a stage runs at "standard" when it will not.
+  const { card, state } = makePhaseCard({ base: { suction: "turbo" }, perPhase: { 1: { suction: "standard" } } });
+  const html = card._renderGlobalSettingsPanel(state);
+  // Split on the BLOCK, not on the action: every select inside one stage shares that
+  // stage's action, so splitting on it yields a piece per select and the pieces no longer
+  // line up with the stages. The first draft of this test did that and failed.
+  const blocks = html.split('class="evcc-global-settings-phase"').slice(1);
+  assert.equal(blocks.length, 2, "expected one block per stage");
+
+  assert.match(blocks[0], /<option value="turbo" selected>/, "stage 0 did not inherit the base");
+  assert.match(blocks[1], /<option value="standard" selected>/, "stage 1 ignored its override");
+});
+
+test("[GSP-10] an atomic run renders no stage blocks at all", () => {
+  for (const phases of [[], [{ index: 0, label: "Everything" }]]) {
+    const { card, state } = makePhaseCard({ phases });
+    const html = card._renderGlobalSettingsPanel(state);
+    assert.ok(html, "the base block must still render");
+    assert.doesNotMatch(html, /global-phase-setting-/,
+      `one phase or none is not a sequence (${phases.length})`);
+  }
+});
+
+test("[GSP-11] the by-stage payload carries only what DIFFERS from the base", () => {
+  const st = makeState({
+    global_settings: SPEC,
+    global_settings_mode: "off",
+    global_settings_phases: PHASES,
+  });
+  st.setGlobalSetting("suction", "turbo");
+  st.setGlobalPhaseSetting(0, "suction", "turbo");    // same as base -> not sent
+  st.setGlobalPhaseSetting(1, "suction", "standard"); // differs -> sent
+
+  assert.deepEqual(st.globalSettingsByPhasePayload(), { 1: { suction: "standard" } });
+});
+
+test("[GSP-12] the stage draft is dropped when the phase list changes shape", () => {
+  // Toggling strict order can turn one batch phase into one per room. An override keyed
+  // to "stage 2" then points at a different stage than the owner picked.
+  let phases = PHASES;
+  const st = makeState({
+    global_settings: SPEC,
+    global_settings_mode: "off",
+    get global_settings_phases() { return phases; },
+  });
+  st.syncGlobalPhaseDraft();
+  st.setGlobalPhaseSetting(1, "suction", "standard");
+  assert.equal(st.globalPhaseSettingValue(1, "suction", "x"), "standard");
+
+  phases = [{ index: 0 }, { index: 1 }, { index: 2 }, { index: 3 }];
+  st.syncGlobalPhaseDraft();
+
+  assert.equal(st.globalPhaseSettingValue(1, "suction", "x"), "x", "a stale stage key survived");
+  assert.deepEqual(st.globalSettingsByPhasePayload(), {});
+});
+
+test("[GSP-13] per-stage payload is empty in per-room mode, like the base payload", () => {
+  const st = makeState({
+    global_settings: SPEC,
+    global_settings_mode: "on",
+    global_settings_phases: PHASES,
+  });
+  st.setGlobalPhaseSetting(1, "suction", "standard");
+  assert.deepEqual(st.globalSettingsByPhasePayload(), {});
 });

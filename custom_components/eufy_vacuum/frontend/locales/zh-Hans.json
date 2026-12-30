@@ -1708,6 +1708,8 @@
     "strict_order_on_text": "严格顺序已开 — 房间将按显示的顺序逐个清扫（较慢：每个房间之间都会返回一次基站）。",
     "global_settings_title": "本次清扫设置",
     "global_settings_note": "机器人的分房间设置已关闭，因此这些设置将应用于本次清扫的所有房间。",
+    "global_settings_phase_note": "每个阶段可以不同，未修改的项目沿用上方设置。",
+    "global_settings_phase": "阶段 {n} — {label}",
     "trouble_note_title": "在最近 {pct}% 的运行中此房间被遗漏。请检查是否有障碍物或地图是否准确。",
     "trust_learning": "学习中",
     "trust_reliable": "可靠",

@@ -121,6 +121,14 @@ _START_SELECTED_ROOMS_SCHEMA = vol.Schema(
         # the other is reachable from the direct service and silently dropped from a profile,
         # which is exactly what ISSUE #50 was.
         vol.Optional("global_settings"): vol.Schema({cv.string: cv.string}),
+        # PER-PHASE overrides, keyed by phase index. A SIBLING of global_settings rather
+        # than a replacement for it: the flat form shipped first and stays valid, a phase
+        # with no entry inherits it, and no caller has to spell out a full set per phase.
+        # Keys arrive as strings over the bus and are normalised to int once, in
+        # dispatch/manager.py::remember_run_global_request.
+        vol.Optional("global_settings_by_phase"): vol.Schema(
+            {cv.string: vol.Schema({cv.string: cv.string})}
+        ),
     }
 )
 
@@ -144,6 +152,9 @@ _START_RUN_PROFILE_SCHEMA = vol.Schema(
         vol.Optional("strict_order"): cv.boolean,
         # Mirrors _START_SELECTED_ROOMS_SCHEMA (same reason as strict_order above).
         vol.Optional("global_settings"): vol.Schema({cv.string: cv.string}),
+        vol.Optional("global_settings_by_phase"): vol.Schema(
+            {cv.string: vol.Schema({cv.string: cv.string})}
+        ),
     }
 )
 

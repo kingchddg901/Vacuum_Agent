@@ -1959,11 +1959,44 @@ proto.renderRoomCard = function (room, state) {
     }) ?? "";
     if (!rows) return "";
 
+    // PER-PHASE OVERRIDES. The phase list is the backend's own projection; an empty list
+    // means an atomic run, where there is exactly one phase and nothing to override
+    // per-phase, so only the base block renders. syncGlobalPhaseDraft() drops a stale
+    // draft when the list changes shape — toggling strict order can turn one batch phase
+    // into one per room, and an override keyed to "phase 2" then means something else.
+    cardState.syncGlobalPhaseDraft?.();
+    const phases = cardState.globalSettingsPhases?.() ?? [];
+    const phaseBlocks = phases.length <= 1 ? "" : phases.map((ph) => {
+      const idx = ph?.index;
+      if (idx == null) return "";
+      const phaseRows = this._renderNativeSettingRows?.(cardState, spec, {
+        action: `global-phase-setting-${idx}`,
+        // Falls back to the BASE value, not to the axis default: a phase shows what it
+        // will actually run with, so an unchanged row is not a silent difference.
+        read: (key, dflt) => cardState.globalPhaseSettingValue?.(
+          idx, key, cardState.globalSettingValue?.(key, dflt),
+        ),
+      }) ?? "";
+      if (!phaseRows) return "";
+      return `
+        <div class="evcc-global-settings-phase">
+          <div class="evcc-global-settings-phase-label">${this.t("rooms.global_settings_phase", {
+            n: Number(idx) + 1,
+            label: this.escapeHtml(String(ph.label ?? "")),
+          })}</div>
+          <div class="evcc-global-settings-rows">${phaseRows}</div>
+        </div>`;
+    }).join("");
+
     return `
       <div class="evcc-global-settings">
         <div class="evcc-global-settings-title">${this.t("rooms.global_settings_title")}</div>
         <div class="evcc-global-settings-note">${this.t("rooms.global_settings_note")}</div>
         <div class="evcc-global-settings-rows">${rows}</div>
+        ${phaseBlocks ? `<div class="evcc-global-settings-phases">
+          <div class="evcc-global-settings-phases-note">${this.t("rooms.global_settings_phase_note")}</div>
+          ${phaseBlocks}
+        </div>` : ""}
       </div>`;
   };
 

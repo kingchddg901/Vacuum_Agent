@@ -210,6 +210,32 @@ export const roomStyles = `
     gap: 8px;
   }
 
+  /* Per-stage overrides. Indented and hairline-ruled rather than boxed: they are
+     refinements OF the block above, not siblings of it, and a second border inside a
+     bordered block reads as a separate object. */
+  .evcc-global-settings-phases {
+    margin-top: 8px;
+    padding-top: 6px;
+    border-top: 1px solid color-mix(in srgb, var(--evcc-text-muted) 20%, transparent);
+  }
+
+  .evcc-global-settings-phases-note {
+    margin-bottom: 4px;
+  }
+
+  .evcc-global-settings-phase {
+    margin-top: 6px;
+    /* LOGICAL, not physical: ar and he both ship, and a left rule lands on the wrong
+       side of a stage block in an RTL pack. check-styles refuses the physical form. */
+    padding-inline-start: 8px;
+    border-inline-start: 2px solid color-mix(in srgb, var(--evcc-text-muted) 25%, transparent);
+  }
+
+  .evcc-global-settings-phase-label {
+    font-weight: 600;
+    color: var(--evcc-text-secondary);
+  }
+
   .evcc-rooms-inline-actions {
     display: flex;
     align-items: center;

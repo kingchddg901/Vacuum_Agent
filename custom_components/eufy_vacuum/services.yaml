@@ -1201,10 +1201,26 @@ start_selected_rooms:
         {mode: vacuum_then_mop, suction: turbo}; omitted keys keep the device's current
         value, and the values are read back before the run starts, which refuses rather
         than cleaning with settings that did not take. Whatever was there before is put
-        back when the run ends. Ignored, with a warning, on a sequenced run (strict order
-        or a phased profile) and on every brand without a global-settings mode.
+        back when the run ends. On a sequenced run this is the BASE for every phase; a
+        phase that needs different values declares them in global_settings_by_phase.
+        Ignored on every brand without a global-settings mode.
       required: false
       example: '{"mode": "vacuum_then_mop", "suction": "turbo"}'
+      selector:
+        object: {}
+    global_settings_by_phase:
+      name: Global settings per phase
+      description: >-
+        Per-phase overrides for the above, keyed by phase index as a string ("0", "1",
+        ...). A phase with no entry inherits global_settings, so only the values that
+        differ need naming. Phases exist on a sequenced run (strict order, or a profile
+        with breaks); on an atomic run only phase 0 applies.
+        SAFETY: if no room in a phase asks for a mop mode, that phase's water drops to
+        its lowest rung and its mode to the dry one even when the override says otherwise
+        — a device-global water setting cannot be zeroed per room, so a wet value would
+        wet every room in the phase.
+      required: false
+      example: '{"0": {"mode": "vacuum", "suction": "turbo"}, "1": {"mode": "mop", "water": "wet"}}'
       selector:
         object: {}
 
@@ -1368,10 +1384,26 @@ start_run_profile:
         {mode: vacuum_then_mop, suction: turbo}; omitted keys keep the device's current
         value, and the values are read back before the run starts, which refuses rather
         than cleaning with settings that did not take. Whatever was there before is put
-        back when the run ends. Ignored, with a warning, on a sequenced run (strict order
-        or a phased profile) and on every brand without a global-settings mode.
+        back when the run ends. On a sequenced run this is the BASE for every phase; a
+        phase that needs different values declares them in global_settings_by_phase.
+        Ignored on every brand without a global-settings mode.
       required: false
       example: '{"mode": "vacuum_then_mop", "suction": "turbo"}'
+      selector:
+        object: {}
+    global_settings_by_phase:
+      name: Global settings per phase
+      description: >-
+        Per-phase overrides for the above, keyed by phase index as a string ("0", "1",
+        ...). A phase with no entry inherits global_settings, so only the values that
+        differ need naming. Phases exist on a sequenced run (strict order, or a profile
+        with breaks); on an atomic run only phase 0 applies.
+        SAFETY: if no room in a phase asks for a mop mode, that phase's water drops to
+        its lowest rung and its mode to the dry one even when the override says otherwise
+        — a device-global water setting cannot be zeroed per room, so a wet value would
+        wet every room in the phase.
+      required: false
+      example: '{"0": {"mode": "vacuum", "suction": "turbo"}, "1": {"mode": "mop", "water": "wet"}}'
       selector:
         object: {}
     confirm_reduced_run:

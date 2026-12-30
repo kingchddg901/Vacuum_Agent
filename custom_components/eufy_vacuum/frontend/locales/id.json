@@ -1683,6 +1683,8 @@
     "strict_order_on_text": "Urutan ketat AKTIF — ruangan akan dibersihkan satu per satu sesuai urutan yang ditampilkan (lebih lambat: ada perjalanan ke dok di antara ruangan).",
     "global_settings_title": "Pengaturan pembersihan ini",
     "global_settings_note": "Pengaturan per ruangan pada robot Anda nonaktif, jadi ini berlaku untuk semua ruangan dalam pembersihan ini.",
+    "global_settings_phase_note": "Setiap tahap bisa berbeda — yang tidak diubah mengikuti pengaturan di atas.",
+    "global_settings_phase": "Tahap {n} — {label}",
     "trouble_note_title": "Ruangan ini terlewat pada {pct}% proses terakhir. Pertimbangkan untuk memeriksa halangan atau akurasi peta.",
     "trust_learning": "Mempelajari",
     "trust_reliable": "Andal",
