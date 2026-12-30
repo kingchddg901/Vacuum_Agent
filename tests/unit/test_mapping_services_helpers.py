@@ -22,9 +22,13 @@ Coverage targets
 [MS-17] A3-IMAGE--4: only CV SOURCE variants mark the segmentation stale.
 [MS-17b] the mark is idempotent and needs a real available cache.
 [MS-18] A5-FURNIS-4: legacy area_label_anchors migrate onto the room record.
-[MS-18b] unresolvable entries KEPT (unmanaged rooms), room-record anchors never clobbered.
+[MS-18b] REMOVED -- it pinned the backend label-anchor WRITE path, which 358b57e6
+         deleted outright rather than fixed (R2-BUG-4): there is no persisted room
+         field left for a writer to drop. The half that survives -- an unmanaged
+         room's anchor is still served -- is pinned by [MS-18] now.
 [MS-18c] un-migrated records still served (migration is write-path only).
-[MS-18d] an anchor on the room survives a renumber for free.
+[MS-18d] REMOVED -- same deletion. It was THE POINT OF THE WHOLE CHANGE for the
+         room-record implementation, and that implementation is the one that went.
 [MS-16] _build_segments_response: non-dict segment_room_links / companion_anchors coerced to {}.
 """
 

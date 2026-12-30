@@ -164,6 +164,12 @@ def test_bam1_the_collapse_this_prevents():
 
 
 def test_bam2_a_populated_denominator_with_no_partnered_numerator_is_stale():
+    """[BAM-2] a populated denominator with no partnered numerator is the stale shape.
+
+    Labelled 2026-12-30. The test was here all along with its id in the
+    FUNCTION NAME and no docstring, so the drift checker -- which reads only
+    bracketed ids -- saw a legend entry with nothing behind it.
+    """
     plan = plan_battery_aggregates_migration(data=_data())
     assert [p["vacuum_entity_id"] for p in plan] == ["vacuum.alfred"]
     assert plan[0]["count_before"] == 47
@@ -225,6 +231,12 @@ def test_bam5_sub_buckets_are_examined_too():
 
 
 def test_bam6_the_planner_is_pure():
+    """[BAM-6] the planner is pure -- planning alone changes nothing.
+
+    Labelled 2026-12-30. The test was here all along with its id in the
+    FUNCTION NAME and no docstring, so the drift checker -- which reads only
+    bracketed ids -- saw a legend entry with nothing behind it.
+    """
     data = _data()
     import copy
 
@@ -237,6 +249,12 @@ def test_bam6_the_planner_is_pure():
 
 
 async def test_bam7_the_replay_runs_and_latches():
+    """[BAM-7] the replay runs and the migration latches; a second run is a no-op.
+
+    Labelled 2026-12-30. The test was here all along with its id in the
+    FUNCTION NAME and no docstring, so the drift checker -- which reads only
+    bracketed ids -- saw a legend entry with nothing behind it.
+    """
     data = _data()
     bm = _battery(data)
     hass = _Hass(data, battery=bm, learning=_Learning(_metrics(3)))
@@ -333,6 +351,12 @@ async def test_bam11_one_failure_does_not_abort_the_rest_and_does_not_latch():
 
 
 async def test_bam12_force_reruns_a_latched_migration():
+    """[BAM-12] ``force`` re-runs a latched migration.
+
+    Labelled 2026-12-30. The test was here all along with its id in the
+    FUNCTION NAME and no docstring, so the drift checker -- which reads only
+    bracketed ids -- saw a legend entry with nothing behind it.
+    """
     data = _data()
     data["migrations"] = {MIGRATION_KEY: True}
     hass = _Hass(data, battery=_battery(data), learning=_Learning(_metrics(2)))

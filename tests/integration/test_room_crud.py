@@ -456,7 +456,7 @@ def test_remove_map_clears_related_state(rmm):
 
 
 def test_remove_map_clears_run_profiles_queue_onboarding(rmm):
-    """RP-016/RF-20: remove_map used to leave run_profiles/queue/onboarding
+    """[RC-9] RP-016/RF-20: remove_map used to leave run_profiles/queue/onboarding
     behind -- a re-import at the same map_id resurrected a run profile and a
     queue payload holding room ids from the DELETED segmentation. All three
     are per-(vacuum, map) stores in PER_MAP_STORES, same as the five it

@@ -332,7 +332,7 @@ def test_delete_profile(pm):
 
 
 def test_delete_room_profile_refuses_with_referrers(pm):
-    """RP-016/RF-20: a room still referencing this profile refuses the
+    """[PM-28] RP-016/RF-20: a room still referencing this profile refuses the
     delete unless force=True; force deletes anyway. Rename repoints every
     referring room to the new name in the same store write."""
     _save(pm)
@@ -356,7 +356,7 @@ def test_delete_room_profile_refuses_with_referrers(pm):
 
 
 def test_rename_room_profile_repoints_referrers(pm):
-    """RP-016/RF-20: rename must repoint every referring room's profile_name,
+    """[PM-29] RP-016/RF-20: rename must repoint every referring room's profile_name,
     not just the store key -- the old behaviour orphaned referrers under a
     name that no longer resolves to anything."""
     _save(pm)

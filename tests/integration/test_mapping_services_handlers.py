@@ -164,7 +164,7 @@ async def test_delete_map_image_file_already_gone(hass, mapping_services):
 
 
 async def test_delete_map_image_clears_layout_references(hass, mapping_services):
-    """RP-016/RF-20 (delegation-checked against upload's layout-awareness):
+    """[MSV-18] RP-016/RF-20 (delegation-checked against upload's layout-awareness):
     deleting an image variant still referenced by a layout's backdrop, home
     art, or a room's art must clear those references too -- otherwise the
     layout is left pointing at a file that no longer exists, unlike upload

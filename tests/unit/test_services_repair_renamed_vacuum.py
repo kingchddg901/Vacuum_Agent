@@ -54,6 +54,12 @@ def _call(old="vacuum.alfred", new="vacuum.butler", overwrite=False):
 
 
 async def test_rs1_a_straightforward_repair_moves_every_section(tmp_path):
+    """[RS-1] a straightforward repair moves every per-vacuum section.
+
+    Labelled 2026-12-30. The test was here all along with its id in the
+    FUNCTION NAME and no docstring, so the drift checker -- which reads only
+    bracketed ids -- saw a legend entry with nothing behind it.
+    """
     data = {
         "vacuums": {"vacuum.alfred": {"a": 1}},
         "maps": {"vacuum.alfred": {"12": {}}},
@@ -81,6 +87,12 @@ async def test_rs2_an_unknown_old_id_changes_nothing(tmp_path):
 
 
 async def test_rs3_same_id_is_refused(tmp_path):
+    """[RS-3] old == new is refused rather than treated as a no-op success.
+
+    Labelled 2026-12-30. The test was here all along with its id in the
+    FUNCTION NAME and no docstring, so the drift checker -- which reads only
+    bracketed ids -- saw a legend entry with nothing behind it.
+    """
     hass = _wire(tmp_path, {"vacuums": {"vacuum.alfred": {}}})
     out = await _handle_repair_renamed_vacuum(
         hass, _call(old="vacuum.alfred", new="vacuum.alfred"))

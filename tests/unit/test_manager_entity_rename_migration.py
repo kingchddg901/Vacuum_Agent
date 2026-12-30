@@ -62,6 +62,12 @@ def _tree(tmp_path: Path, slug: str) -> Path:
 
 
 async def test_rn1_every_per_vacuum_section_moves(tmp_path):
+    """[RN-1] every per-vacuum section moves, and the old key is gone afterwards.
+
+    Labelled 2026-12-30. The test was here all along with its id in the
+    FUNCTION NAME and no docstring, so the drift checker -- which reads only
+    bracketed ids -- saw a legend entry with nothing behind it.
+    """
     data = {
         "vacuums": {"vacuum.alfred": {"x": 1}},
         "maps": {"vacuum.alfred": {"12": {}}},
@@ -109,6 +115,12 @@ async def test_rn3_a_collision_refuses_entirely(tmp_path):
 
 
 async def test_rn4_an_applied_record_is_not_applied_twice(tmp_path):
+    """[RN-4] an applied record is not applied twice.
+
+    Labelled 2026-12-30. The test was here all along with its id in the
+    FUNCTION NAME and no docstring, so the drift checker -- which reads only
+    bracketed ids -- saw a legend entry with nothing behind it.
+    """
     data = {
         "vacuums": {"vacuum.butler": {}},
         "pending_entity_renames": [_rename(applied=True)],
@@ -119,6 +131,12 @@ async def test_rn4_an_applied_record_is_not_applied_twice(tmp_path):
 
 
 async def test_rn5_the_learning_tree_moves_with_the_store(tmp_path):
+    """[RN-5] the learning tree moves with the store.
+
+    Labelled 2026-12-30. The test was here all along with its id in the
+    FUNCTION NAME and no docstring, so the drift checker -- which reads only
+    bracketed ids -- saw a legend entry with nothing behind it.
+    """
     _tree(tmp_path, "alfred")
     data = {"vacuums": {"vacuum.alfred": {}}, "pending_entity_renames": [_rename()]}
     mgr = _manager(tmp_path, data)
