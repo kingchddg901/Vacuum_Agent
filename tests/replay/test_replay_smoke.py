@@ -40,6 +40,13 @@ SUPPLEMENT = {
 
 
 async def test_replay_pj_group_phase_drives_external_capture(hass, mock_config_entry, freezer):
+    """[RPL-1] Replay-harness proof-of-life: a recorded stream drives the real listeners.
+
+    The id was in this module's legend from the day the file landed and on no test, so
+    the drift checker read it as a legend entry with nothing behind it. There IS a test
+    -- this one, the only one here -- it just never repeated its own label. Labelling it
+    is the conforming fix; an allowlist entry would have hidden a real test instead.
+    """
     bundle = load_bundle(FIXTURE)
 
     # Pin the clock to the window start BEFORE anything initializes, so setup

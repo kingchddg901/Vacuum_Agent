@@ -46,6 +46,19 @@ global grep, so prefer a fresh prefix. A prefix deliberately **shared** by a set
 of files covering one cross-file suite (e.g. `LC` for lifecycle across the
 listener + sensor-status tests) is fine and intentional.
 
+**Two things in a legend are not coverage claims, and the checker derives both from
+the text rather than listing them** (2026-12-30). A whole-number entry whose tests are
+LETTERED sub-variants is a **heading**: `test_dispatch_global_precall.py` lists
+`[GPC-18]` and carries `[GPC-18a]`/`[GPC-18b]` inline, which is the mirror of the
+sub-variants-are-inline-only rule and was previously read as drift. And an entry whose
+description opens with **`REMOVED`** is a **tombstone** — `test_brand_selection.py`'s
+`[BR-4]  REMOVED — there is no per-user brand override` is deliberately recording that
+a test was taken away, which is documentation, not a missing test.
+
+The heading rule matches an id **exactly one letter longer**, never a bare prefix:
+`CAP-10b` is not a sub-variant of `CAP-1`, and a `startswith` form of this rule matched
+38 such unrelated pairs on this tree — each one an orphan it would have excused.
+
 ## Naming
 
 | Thing | Convention | Example |
