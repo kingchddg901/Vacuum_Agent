@@ -148,3 +148,21 @@ jobs:
       # Stdlib-only and sub-second, so it rides in this job like its siblings.
       - name: Check every pipe row in docs/ renders as a table row
         run: python scripts/check_doc_tables.py
+
+      # A GATE SINCE 2026-12-30, and it was deliberately NOT one before that. The
+      # 2026-06-12 ruling held it back because fixing drift needed per-file judgement:
+      # with 325 lagging ids across 85 files, gating would have failed every push for
+      # work nobody had got to yet. That premise is gone -- the drift is zero, and from
+      # zero the fix for a new test is one line in the legend of the file you are
+      # already editing, which is the same shape as its siblings in this job.
+      #
+      # WHAT IT CAUGHT, and the reason it is here rather than left manual: an ORPHAN
+      # entry -- a legend naming a test that does not exist -- reads as covered. Of the
+      # 29 found on 2026-12-30, two described a mechanism 358b57e6 had DELETED and the
+      # legend was never swept, so the file advertised coverage of a write path the
+      # repo no longer had. A MISSING id only understates a file; an orphan lies about
+      # it, and nothing else in the repo looks.
+      #
+      # Stdlib-only and sub-second, so it rides in this job like its siblings.
+      - name: Check every test legend matches its inline [ID] labels
+        run: python scripts/check_legend_drift.py

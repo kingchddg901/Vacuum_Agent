@@ -55,6 +55,13 @@ description opens with **`REMOVED`** is a **tombstone** — `test_brand_selectio
 `[BR-4]  REMOVED — there is no per-user brand override` is deliberately recording that
 a test was taken away, which is documentation, not a missing test.
 
+**This is a CI gate since 2026-12-30** — the `generated docs` job in `tests.yml` — so
+a new test's legend line lands in the same commit as the test. It was deliberately
+manual before that, on the grounds that fixing drift needed per-file judgement: true of
+a 325-id backlog, not of one new test against a clean tree. What makes it worth gating
+is the ORPHAN direction — a legend naming a test that does not exist reads as covered,
+and two of the 29 found that day described a mechanism `358b57e6` had deleted outright.
+
 The heading rule matches an id **exactly one letter longer**, never a bare prefix:
 `CAP-10b` is not a sub-variant of `CAP-1`, and a `startswith` form of this rule matched
 38 such unrelated pairs on this tree — each one an orphan it would have excused.
@@ -823,8 +830,12 @@ reader to regenerate a document that was already current.
 **This one IS a CI gate**, unlike [`check_docs_index.py`](../dev/README.md), and the
 difference is not an inconsistency. That script is a doc-commit rule because a new
 document legitimately lands before the index pass that files it, so gating on it
-would fail pushes for work that is not yet due — the 2026-06-12 `check_legend_drift.py`
-ruling. Staleness here is the opposite shape: it is caused by a **code** change, the
+would fail pushes for work that is not yet due — the 2026-06-12 ruling.
+⚠ **That ruling named `check_legend_drift.py` as its example and no longer can**: that
+gate joined this job on 2026-12-30, once its drift reached zero. The principle it stated
+is intact and still covers `check_docs_index.py`; what changed is the one script, whose
+per-file judgement turned out to be a backlog of 325 lagging ids rather than a property
+of the check. Staleness here is the opposite shape: it is caused by a **code** change, the
 fix is one command with no editorial judgement in it, and there is no later pass
 that is supposed to catch up. Same reason `check-styles.mjs` gates the build. It runs
 as the `generated docs` job in `tests.yml`.

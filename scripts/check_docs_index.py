@@ -10,8 +10,12 @@ created the same week nobody spotted it.
 
 NOT A CI GATE. BY RULE, NOT BY OVERSIGHT.
 Wiring this into `tests.yml` would fail every push that adds a doc before the doc
-pass runs, which is precisely the friction the 2026-06-12 ruling on
-`check_legend_drift.py` exists to prevent. This is a DOC-COMMIT rule: run it when
+pass runs -- work that is not yet due, which is the friction the 2026-06-12 ruling
+named. That ruling USED TO point at `check_legend_drift.py` as its example; it does
+not any more, because that gate went into `tests.yml` on 2026-12-30 once its drift
+reached zero and the per-file judgement the ruling turned on stopped existing. The
+PRINCIPLE is unchanged and still applies here: a new doc legitimately lands before
+the pass that files it, and no amount of cleaning changes that. This is a DOC-COMMIT rule: run it when
 you commit docs, and at the release doc pass. See `00-disaster-recovery-standard.md`
 §5.6.
 

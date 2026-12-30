@@ -16,7 +16,8 @@ authoritative.
 THIS ONE **IS** A CI GATE, unlike `check_docs_index.py`, and the distinction is not an
 inconsistency. That script is a doc-commit rule because a new document legitimately
 lands before the index pass that files it, so gating on it would fail pushes for work
-that is not yet due (the 2026-06-12 `check_legend_drift.py` ruling). Staleness here is
+that is not yet due (the 2026-06-12 ruling -- which named `check_legend_drift.py`,
+though that one is itself a gate here since 2026-12-30, its drift having reached zero). Staleness here is
 the opposite shape: it is caused by a CODE change, the fix is one command with no
 editorial judgement in it, and there is no later pass that is supposed to catch up.
 Same reason `check-styles.mjs` gates the build.
