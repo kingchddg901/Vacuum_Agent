@@ -15,10 +15,17 @@
 // the two frame pollers. isMapViewActive is forced true INSTANCE-locally (never
 // setMapViewActive — that writes the panel's localStorage).
 
-import { VacuumCardState } from "../state/index.js";
-import { VacuumCardRenderers } from "../renderers/index.js";
-import { VacuumCardBindings } from "../bindings/index.js";
-import { VacuumCardActions } from "../actions/index.js";
+// THE TRIMMED BARRELS, not the four index.js ones. Same classes in every way this
+// file uses them -- same shells, same modules for the surfaces it renders -- but
+// built from the 18 modules it can reach instead of all 104. That is 581 KB off a
+// bundle the dashboard card loads lazily; see map-host-barrels.js for why it is safe
+// and what enforces it. Importing an index.js here puts all of it straight back.
+import {
+  MapHostState as VacuumCardState,
+  MapHostRenderers as VacuumCardRenderers,
+  MapHostBindings as VacuumCardBindings,
+  MapHostActions as VacuumCardActions,
+} from "./map-host-barrels.js";
 import { applyCardDomHelpers } from "../bindings/core.js";
 import { cardSectionEnabled } from "./_shared.js";
 import { VIEWS } from "../render-cycle.js";

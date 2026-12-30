@@ -166,3 +166,23 @@ jobs:
       # Stdlib-only and sub-second, so it rides in this job like its siblings.
       - name: Check every test legend matches its inline [ID] labels
         run: python scripts/check_legend_drift.py
+
+      # The map host imports FOUR TRIMMED BARRELS instead of the four index.js ones,
+      # which took its lazily-loaded bundle from 1165 KB to 611 KB. The barrels are
+      # prototype-composed, so a kept module calling into a dropped one is an ordinary
+      # this.foo() -- invisible to esbuild, invisible to an import grep, and a runtime
+      # TypeError for whoever has show_map on. This resolves every such call.
+      #
+      # It is COMPLETE rather than best-effort only while the kept set dispatches
+      # statically, and the check guards that assumption itself: the three dynamic
+      # sites in the frontend are all in dropped modules, and a fourth appearing in a
+      # kept one fails here rather than at a user's map.
+      #
+      # IT ALREADY CAUGHT ONE: the set derived from the host's five renderer entry
+      # points missed `_state.pushToast`, which lives in state/toasts.js and is
+      # reachable from no renderer -- the first toast the map raised would have thrown,
+      # on a path no render test exercises. Node-only and sub-second; this job already
+      # sets node up for nothing else, which is why it rides here rather than in
+      # node-tests.yml, whose path filters are one more thing to get wrong.
+      - name: Check the map-host barrels are closed
+        run: node scripts/check-barrel-closure.mjs

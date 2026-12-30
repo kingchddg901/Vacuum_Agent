@@ -50,6 +50,7 @@
  * ============================================================
  */
 
+import { VacuumCardBindingsShell } from "./shell.js";
 import { applyNavBindings        } from "./nav.js";
 import { applyLanguageBindings   } from "./language.js";
 import { applyBaseStationBindings } from "./base-station.js";
@@ -76,61 +77,7 @@ import { applyExternalJobsBindings   } from "./external-jobs.js";
    CLASS
    ========================================================= */
 
-export class VacuumCardBindings {
-
-  /**
-   * @param {object} card - The host `VacuumCard` custom element instance.
-   */
-  constructor(card) {
-    this.card = card;
-  }
-
-  /**
-   * Update the card reference without recreating the object.
-   *
-   * @param {object} card - New card instance.
-   * @returns {VacuumCardBindings} `this` for chaining.
-   */
-  sync(card) {
-    this.card = card;
-    return this;
-  }
-
-  /**
-   * Translate a UI string for a binding (toast / confirm / error message). The
-   * binding prototype has no `t` of its own, so it delegates to the renderers'
-   * i18n (`card._renderers.t`, defined in renderers/shared.js); if the renderers
-   * aren't constructed yet it falls back to the key — a visible miss, never a
-   * throw. Interpolation values are raw, escaped by the caller at the sink as
-   * before (trust model B escapes only the catalog string).
-   *
-   * @param {string} key - dot-namespaced string key (e.g. "bind_rooms.saved").
-   * @param {Record<string, unknown>} [vars] - interpolation values (raw).
-   * @returns {string}
-   */
-  t(key, vars) {
-    return this.card?._renderers?.t?.(key, vars) ?? key;
-  }
-
-  /** Markup-preserving translate (see `t`); delegates to `card._renderers.tRaw`. */
-  tRaw(key, vars) {
-    return this.card?._renderers?.tRaw?.(key, vars) ?? key;
-  }
-
-  /**
-   * HTML-escape a RAW value so it is display-ready for a sink that interpolates
-   * directly (toast / dialog message). Use ONLY for raw strings (e.g. a backend
-   * `result.message` / `result.reason`) — never on `t()` output, which is already
-   * escaped (that would double-escape, trust model B). Delegates to the renderers'
-   * `escapeHtml`; falls back to the raw string only before renderers exist (a path
-   * user-driven handlers never hit).
-   *
-   * @param {*} value - raw, unescaped value.
-   * @returns {string} HTML-safe string.
-   */
-  esc(value) {
-    return this.card?._renderers?.escapeHtml?.(value) ?? String(value ?? "");
-  }
+export class VacuumCardBindings extends VacuumCardBindingsShell {
 
   /** Re-attach all shadow-root event handlers after each render. */
   bindEvents() {

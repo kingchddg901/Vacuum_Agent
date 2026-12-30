@@ -9,6 +9,7 @@
  * ============================================================
  */
 
+import { VacuumCardRenderersShell } from "./shell.js";
 import { applySharedRenderers     } from "./shared.js";
 import { applyBaseStationRenderers } from "./base-station.js";
 import { applyMetricsRenderers    } from "./metrics.js";
@@ -48,25 +49,7 @@ import { applyLearningRenderers   } from "./learning.js";
    CLASS
    ========================================================= */
 
-export class VacuumCardRenderers {
-  /**
-   * @param {object} card - The host `VacuumCard` custom element instance.
-   */
-  constructor(card) {
-    this.card = card;
-  }
-
-  /**
-   * Update the card reference after a hot-reload or config change.
-   *
-   * @param {object} card - New card instance.
-   * @returns {VacuumCardRenderers} `this` for chaining.
-   */
-  sync(card) {
-    this.card = card;
-    return this;
-  }
-}
+export class VacuumCardRenderers extends VacuumCardRenderersShell {}
 
 /* =========================================================
    PROTOTYPE COMPOSITION
