@@ -17,6 +17,13 @@ Coverage (ST = Step Types):
   [ST-3] the two sets differ by exactly "zone", deliberately
   [ST-4] plan_requires_stepped_execution ignores plan SHAPE (room_group count)
   [ST-5] malformed input is falsy rather than raising
+  [BS-1] The six hand-copied variants each caught only the leak form their own producer
+         emitted: "None" (Python str(None)) or "null" (JSON).
+  [BS-2] A real none is blank.
+  [BS-3] Substring matching is a forbidden pattern in this repo — 'Nonesuch' and
+         'Unknown Room' are real values, not sentinels.
+  [BS-4] room_discovery and mapping/tracker keep NAMED constants (diagnostics imports
+         one), but they are now DERIVED.
 
 Coverage (CV = Capture Validity, RP-013a) — a THIRD question, not the two above:
   [CV-1] a cleaning (room_group) phase with empty room_timing is a capture failure

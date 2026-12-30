@@ -14,6 +14,12 @@ Coverage targets
 [MTE-11] dock-drift log: docked+no-job readings logged with deltas; dup/non-docked skipped.
 [MTE-12] TRK-6: a failed dock-drift write does not commit the new last-position, so
          the SAME position is retried as drift on the next call instead of being lost.
+[MTE-13] TRK-4: end_job flushes the CURRENTLY-HELD room as room_completed if its
+         confidence cleared the fire threshold -- _update_confidence only fires
+         room_completed on a room SWITCH, so the room a job finishes IN would otherwise
+         never get one.
+[MTE-14] control: end_job does NOT fabricate a room_completed for a room whose
+         confidence never cleared the fire threshold.
 [MTE-15] THE SEAM: `_handle_position_update` with an ACTIVE JOB. Both sides were
          already tested and the join was not -- MTE-11 drives this function but never
          calls start_job, so only the dock-drift arm ran. One physical move must count

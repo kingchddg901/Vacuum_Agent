@@ -42,6 +42,12 @@ Coverage targets
 [DK-20] A GERMAN Roborock dock switch resolves, from a real capture: the entity id
         shares nothing with the declared English suffixes and only the upstream
         translation_key rung can bind it.
+[DC-1]   THE RED INPUT. A dock whose controls are SWITCHES, not buttons.
+[DC-3]   THE NO-REGRESSION GUARD.
+[DC-4]   The registry fallback scans `button.{object_id}_`, so running it for a non-
+         button control could only ever return a wrong entity or nothing.
+[DC-5]   "switch" alone does not say turn_on or turn_off, and DC-2's pair uses BOTH on
+         one entity — so a default here would be a coin flip on physical hardware.
 """
 
 from __future__ import annotations

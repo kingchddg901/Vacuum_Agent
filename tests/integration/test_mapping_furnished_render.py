@@ -34,6 +34,18 @@ Coverage targets
           junk rooms[""] entry (regression for the `if room_id is None` gap).
 [FURN-16] set_furnished_art_placement clamps scale to the card's [0.05, 20] range so a
           degenerate 0 (renderer coerces it back to 1x) can't round-trip verbatim.
+[FURN-17] FURNIS-3: zoom is clamped to the same [0.05, 20] range
+          set_furnished_art_placement's scale already enforces; cx/cy are "pct" fields
+          (services.yaml: "Center X (pct)", matching pct_x/pct_y elsewhere in this
+          module) clamped to [0, 100] -- NOT a 0-1 fraction, so an ordinary in-range pct
+          value (e.g. 65.0) must round-trip unchanged.
+[FURN-18] FURNIS-6: clearing scope="home" when NOTHING was ever set must not mint an
+          empty home_art dict -- resolve_furnished_render's `home_art_raw is None` check
+          would otherwise treat the phantom empty dict as furnished data.
+[FURN-19] IMAGE--9: a layout deleted (concurrent delete_custom_layout) WHILE the
+          blocking file write is in flight must report saved:False, not a misleading
+          success -- the PNG lands on disk but the linkage this call promised can no
+          longer be written.
 """
 
 from __future__ import annotations

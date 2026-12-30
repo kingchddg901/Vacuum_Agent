@@ -22,6 +22,8 @@ Coverage targets
 [CMP-4] memory present + storage present                     -> compare_map_data REACHED, result embedded
 [CMP-5] memory ABSENT + storage present                      -> flags only (no `compare` key)
 [CMP-6] diagnostics breadcrumb is always passed through from the in-mem locate
+[CMS-9] issue #77, SECOND LAYER.
+[CMS-10] and the other direction, which is the regression guard.
 """
 
 from __future__ import annotations

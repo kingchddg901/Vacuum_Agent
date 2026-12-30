@@ -54,6 +54,20 @@ Coverage targets
           get_upkeep_snapshot itself (plus its internal per-component
           get_maintenance_remaining call) fixed the same way — proven WITHOUT
           the stub, end-to-end.
+[DIAG-22] A role this brand does not have is not a failure to resolve.
+[DIAG-23] The device page's Download button is per-device; the file should be.
+[DIAG-24] live:ENT-1 / issue #48 - a POPULATED census beside failed resolutions IS the
+          naming mismatch, and an empty one is a reduced device.
+[DIAG-25] live:ENT-9 - `translation_key` and `state_class`, because nothing else in the
+          dump separates two real sensors that share a suffix.
+[DIAG-26] The honest empty: a sweep that finds nothing says so, rather than reporting a
+          device that exposes nothing.
+[DIAG-27] live:ENT-2 - the combination that hid the derivation bug.
+[DIAG-28] A pattern the adapter wrote wrong costs its block, not the dump.
+[DIAG-29] The on-device decode validator is wired into the dump, and only for the
+          backend that can answer it.
+[DIAG-30] ISSUE #55 - the dump carries the last room-source refresh outcome, and its
+          ABSENCE means "never asked" rather than "nothing wrong".
 """
 
 from __future__ import annotations

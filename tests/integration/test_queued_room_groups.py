@@ -33,6 +33,7 @@ Coverage targets
 [QRG-4] three groups stay three, in authored order.
 [QRG-5] the backend's `has_stops` and the executing gates now agree, which is the
         disagreement that produced the bug.
+[QRG-6] THE SAME DEFECT AT N=1, found by ablating QRG-2.
 """
 
 from __future__ import annotations

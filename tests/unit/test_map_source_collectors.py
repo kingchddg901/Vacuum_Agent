@@ -10,6 +10,11 @@ Covered here (previously ~0%):
   [MSC-1] eufy_inmem_candidates  — hass.data bucket + per-entry runtime_data; degrade.
   [MSC-2] roborock_candidates    — image entity + runtime_data + hass.data bucket; degrade.
   [MSC-3] image_entity_object    — entity-component registry lookup vs None.
+  [MSC-4] With two coordinators loaded, only the device's own entry can answer.
+  [MSC-5] THE DEFECT, pinned: with no serial both vacuums resolve to the FIRST
+          coordinator.
+  [MSC-6] THE DEFECT, pinned for Roborock too: with no duid the walk reaches whichever
+          coordinator comes first, for every vacuum.
 
 These assert the documented return shape ``[(origin_label, key, root_obj), ...]`` — the
 exact tuples the introspectors consume — not merely "doesn't crash".

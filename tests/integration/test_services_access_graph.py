@@ -7,6 +7,8 @@ Coverage targets
 [AG-3]  get_room_access_editor for an unknown room_id returns a result (no raise).
 [AG-4]  get_access_graph_health returns a dict for a seeded map.
 [AG-5]  get_access_graph_health result includes vacuum_entity_id.
+[AG-6]  `map_id` omitted — `resolved_call_data` fills it from the active map.
+[AG-7]  The refusal exit, so both exits are proven to survive the closure.
 """
 
 from __future__ import annotations

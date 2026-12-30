@@ -20,6 +20,17 @@ Coverage targets
         entity override + surfaces it in setup status; an unmanaged vacuum errors.
 [SVS-9b] RP-039/RF-16: setup_set_panel_title appends its registered panel url to
         the entry's teardown ledger instead of discarding the return value.
+[SVS-11] `_completed_step_result` treats a non-dict as COMPLETED.
+[SVS-12] The validator's ACCEPT path, which no test had driven.
+[SVS-13] `pending_entity_renames` read back from storage as a non-list.
+[SVS-14] `_rejection_map_id`: an explicitly supplied map_id wins.
+[SVS-15] `_rejection_map_id` returns None when the manager cannot say.
+[SVS-16] The arm where the workflow did NOT complete.
+[SVS-17] ISSUE #63's guard, on the arm where there is no entry to reload.
+[SVS-18] `setup_unreject_rooms` -- the handler had NO test at all.
+[SVS-19] The PER-MAP branch of `setup_set_map_camera`, the sibling [SVS-10] does not
+         cover.
+[SVS-20] The cleanup's OTHER arm: clear one map, keep the rest.
 [SVS-21] Each setup handler answers with its own error value, not AttributeError,
         when DATA_RUNTIME is absent. DEFENSIVE -- unreachable in production, see
         SVS-22 for the ordering that keeps it so.

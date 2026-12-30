@@ -72,6 +72,7 @@ Coverage targets
 [SP-local-6]   local_support: both support slices index ONE `active` mask, pinned
                through the percentile floor they feed -- filtering or re-masking
                either slice changes the split.
+[RCL-2]        Two early exits, and neither is an error.
 [RCL-4]        the sparse-top trim's occupied-row FLOOR is the SECOND killer of
                `_reclaim_localized_child_mask`'s `ys.size == 0` fallback, and the
                one nothing covered. At a one-pixel child the retention clamp that

@@ -12,6 +12,15 @@ Coverage targets
 [JCW-9]  cancel_active_job manager raises → HomeAssistantError.
 [JCW-10] cancel_active_job that stranded rooms → also fires EVENT_RUN_INCOMPLETE.
 [JCW-11] cancel_active_job with no missed rooms → JOB_FINISHED only.
+[JCW-12] a job already running/paused/being-serviced must not let a zone clean stack a
+         second dispatch on top of it.
+[JCW-13] ROOM-QUEUE readiness (onboarding, no target map, nothing selected) never
+         applied to a zones-based dispatch and must not newly block it.
+[JCW-14] sanity: nothing in flight dispatches normally -- the documented no-
+         tracking/fire-and-forget semantics are unchanged.
+[JCW-15] THE REGRESSION. Drives the REAL producer, no MagicMock anywhere.
+[JCW-16] the other direction: no active job and an idle vacuum is not in flight, so a
+         zone clean is never refused on a quiet system.
 [JCW-17] goto wraps a dispatch failure, prefix and __cause__ both asserted.
 [JCW-18] start_zone_clean does the same, past its in-flight gate. [JCW-1b] gains
         the two service rows it omitted, which were register()'s only dead lines.

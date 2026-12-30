@@ -52,29 +52,82 @@ SUBVARIANT = re.compile(r"-\d+[a-z]$")
 # (cross-references to a sibling file, or embedded in another entry's prose).
 # Verified by hand during the 2026-06-12 legend sweep. Keep keys repo-relative
 # with forward slashes.
-CROSSREF_ALLOWLIST: dict[str, set[str]] = {
+_CROSSREF_PAIRS: list[tuple[str, set[str]]] = [
     # "the same one [WA-2] asserts" — WA-2's test lives in the water-amendment file.
-    "tests/integration/test_listeners_active.py": {"WA-2"},
+    ("tests/integration/test_listeners_active.py", {"WA-2"}),
     # "...equals the module constants via [JE-6]..." inside the JSC-2 description;
     # JE-6 itself is defined in test_job_segmenter_engines.py.
-    "tests/adapters/eufy/test_job_segmenter_config.py": {"JE-6"},
+    ("tests/adapters/eufy/test_job_segmenter_config.py", {"JE-6"}),
     # --- added by the 2026-12-30 sweep. Each of these sits INSIDE another entry's
     # sentence, naming a test that lives somewhere else; none is a coverage claim. ---
     # "Inherited from [DUG-1]", "The old [DUG-5]", and [DUG-8] inside [DUK-2]'s entry:
     # all three were superseded by the regime->key guide system in d2c70059.
-    "tests/adapters/dreame/test_dreame_upkeep_keys.py": {"DUG-1", "DUG-5", "DUG-8"},
+    ("tests/adapters/dreame/test_dreame_upkeep_keys.py", {"DUG-1", "DUG-5", "DUG-8"}),
     # "...tests/integration/test_core_capabilities.py [CAP-12]" -- names the file outright.
-    "tests/adapters/eufy/test_suffix_vocabulary.py": {"CAP-12"},
+    ("tests/adapters/eufy/test_suffix_vocabulary.py", {"CAP-12"}),
     # "the failure [CAP-6] records below"; and "tested there as [CMR-1]/[CMR-1d]",
     # which live in test_core_manager_registry.py and test_manager_delegation.py.
-    "tests/integration/test_core_capabilities.py": {"CAP-6", "CMR-1", "CMR-1d"},
+    ("tests/integration/test_core_capabilities.py", {"CAP-6", "CMR-1", "CMR-1d",
+                                                    "DIAG-14"}),
     # "...the way [BRK-1] executes the start-blocker ladder" -- BRK-1 is in
     # test_block_reason_keys.py; this file explains why it cannot run the same way.
-    "tests/unit/test_estimate_reason_keys.py": {"BRK-1"},
+    ("tests/unit/test_estimate_reason_keys.py", {"BRK-1"}),
     # "[UM-9] in user-materials.test.mjs" -- a JS test. There is no python id to find,
     # and there never will be: this checker only walks tests/.
-    "tests/unit/test_user_materials.py": {"UM-9"},
-}
+    ("tests/unit/test_user_materials.py", {"UM-9"}),
+    # --- the 2026-12-30 bulk pass. Every id below is bracketed in a file that does NOT
+    # own it: it is named while a test explains its relationship to a sibling's test, or
+    # it sits in a comment. 279 ids in this sweep WERE this file's own tests and got a
+    # legend line each; these 46 are the remainder, and a legend line for them would
+    # claim a test this file does not have. ---
+    ("tests/adapters/eufy/test_buttons_entities.py", {"CMR-7"}),
+    ("tests/adapters/eufy/test_segmentor.py", {"MSV-35"}),
+    ("tests/adapters/eufy/test_segmentor_splitters.py", {"CAP-6", "RCL-3"}),
+    ("tests/integration/test_button_entity.py", {"MGT-1", "MGT-2", "MGT-3", "MGT-6"}),
+
+    ("tests/integration/test_diagnostics.py", {"DD-3"}),
+    ("tests/integration/test_dispatch_global_precall.py", {"DAC-12", "MS-8", "SW-14", "SW-18"}),
+    ("tests/integration/test_dispatch_live_ids.py", {"LID-12"}),
+    ("tests/integration/test_init_provider_readiness.py", {"VCW-1", "VCW-2"}),
+    ("tests/integration/test_init_setup.py", {"INIT-32", "MR-2"}),
+    ("tests/integration/test_listeners_job_metrics_negative.py", {"JMN-13"}),
+    ("tests/integration/test_listeners_registration.py", {"LR-6"}),
+    ("tests/integration/test_listeners_state_driven.py", {"DK-20"}),
+    ("tests/integration/test_manager_external_finalize.py", {"MS-21"}),
+    ("tests/integration/test_manager_queue_breaks.py", {"SWT-2"}),
+    ("tests/integration/test_mapping_services_handlers.py", {"ECV-34", "SE-19", "UV-5"}),
+    ("tests/integration/test_pose_sampler_cadence.py", {"LS-23"}),
+    ("tests/integration/test_room_crud.py", {"REC-19"}),
+    ("tests/integration/test_room_discovery.py", {"LS-23", "PC-4"}),
+    ("tests/integration/test_run_plan_start_plan.py", {"AG-22"}),
+    ("tests/integration/test_sensor_status.py", {"MR-2"}),
+    ("tests/integration/test_services_snapshots.py", {"SNP-6"}),
+    ("tests/integration/test_set_room_access_graph.py", {"AGM-11"}),
+    ("tests/integration/test_setup_workflow.py", {"DIAG-14", "RD-16", "WFD-3", "WFD-4"}),
+    ("tests/integration/test_switch_entity.py", {"PC-4", "RD-20"}),
+    ("tests/unit/test_battery_sensors.py", {"BAM-16"}),
+    ("tests/unit/test_learning_estimator.py", {"LE-33"}),
+    ("tests/unit/test_map_source.py", {"RFP-1", "RFP-2"}),
+    ("tests/unit/test_profiles_room_profiles.py", {"RP-48"}),
+]
+
+# A LIST OF PAIRS, NOT A DICT LITERAL, because a repeated key in a dict literal is not
+# an error -- the last one silently wins. The 2026-12-30 bulk pass emitted a second
+# test_core_capabilities.py entry and dropped the CAP-6/CMR-1/CMR-1d line that was
+# already there; nothing said so, and only re-running the checker showed the three
+# orphans back. Collapsing the pairs here makes that collision loud.
+def _build_allowlist() -> dict[str, set[str]]:
+    out: dict[str, set[str]] = {}
+    for path, ids in _CROSSREF_PAIRS:
+        if path in out:
+            raise SystemExit(
+                f"check_legend_drift: {path} is listed twice in _CROSSREF_PAIRS; "
+                f"merge them -- {sorted(out[path])} + {sorted(ids)}")
+        out[path] = set(ids)
+    return out
+
+
+CROSSREF_ALLOWLIST: dict[str, set[str]] = _build_allowlist()
 
 
 # A legend entry that opens REMOVED is a TOMBSTONE, not a claim -- the file is

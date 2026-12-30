@@ -30,6 +30,7 @@ no tests at all and its device-lookup half had never executed:
 [CMR-5]  ...normalizes a blank model to None, not `""`.
 [CMR-6]  ...answers None for an unregistered entity and for one with no device,
          rather than raising during adapter registration.
+[CMR-7]  WHY both copies' `device_entry is None` arm is UNREACHABLE.
 """
 
 from __future__ import annotations

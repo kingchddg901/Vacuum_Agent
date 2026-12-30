@@ -67,6 +67,7 @@ Coverage targets
 [LS-53] finalize pushes battery metrics to the BatteryHealthManager (job_finalizer 755-762).
 [LS-54] _auto_record_accuracy returns None when no room yields a usable actual (manager 685, 711).
 [LS-55] finalize_learning_for_active_job derives battery_end from the live adapter battery entity when omitted (manager 3598-3599).
+[LS-56]  Group B: the last of the three incremental accumulators becomes repairable.
 [LS-58] accuracy normalization prefers EXPLICIT avg_abs_error_percent/confidence_weight over derived (manager 813, 822).
 [LS-73] get_external_pending_runs attaches the FULL per-map room list, numeric room
        keys coerced to int so the wizard's ids match the queue's.
@@ -77,6 +78,9 @@ Coverage targets
 [LS-76] _build_access_graph_context recovers a room id from the ROW when the key is not
        numeric (a custom segment), and steps over a row with no id at all.
 [LS-60] get_learning_history_snapshot profile_key + used_for_learning filters prune room_profiles rows (manager 971, 978).
+[LS-61]  The option list is the saved profiles actually used — deduped across rooms, not
+         one entry per room x settings combination.
+[LS-62]  R2-BUG-2, Metrics half.
 [LS-64] profile_key filter swaps summary.selected_profile for the matching ENRICHED entry (manager 1321).
 [LS-67] restore_learning_job coerces malformed outcome/learning_blockers before restoring (manager 1664, 1668).
 [LS-68] enriched job far shorter than its PROFILE average → exclude_suggested='short_duration_vs_profile' (manager 1265-1267).

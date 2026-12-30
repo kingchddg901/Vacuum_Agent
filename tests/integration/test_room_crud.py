@@ -18,6 +18,10 @@ Coverage targets
        (grants are map-scoped room IDs; nothing to strip cross-map).
 [RC-9] remove_map clears run_profiles/queue/onboarding (RP-016/RF-20 --
        PER_MAP_STORES coverage), leaving sibling maps' buckets untouched.
+[RC-17] `payloads` was a per-map store this registry went a release without.
+[RC-18] D5/REC-3 end to end: the alias must reach the STORE, not just the plan.
+[RC-19] The data actually survives -- one real artefact, end to end.
+[RP-005] An empty discovery must not wipe a non-empty stored room map.
 [RC-FM-*] floor_material is APPEARANCE ONLY and behaves unlike floor_type:
         absent leaves it untouched, an explicit empty string clears it, and
         supplying one never gates is_configured.

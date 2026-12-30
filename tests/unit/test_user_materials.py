@@ -42,6 +42,27 @@ LEGEND
            down -- Number(null) is 0, 0 is finite, and every card layer span would
            multiply to invisible. [UM-9] in user-materials.test.mjs guards the TOP-LEVEL
            path and would not catch it.
+
+Coverage targets
+----------------
+[UMAT-1]  The accepted shape IS the catalogue's — id, layers, suffix, primary.
+[UMAT-6]  A path is judged by where it LANDS, not how it is spelled.
+[UMAT-9]  Borrowing costs no new bytes and still mints the borrower's own token.
+[UMAT-13] The SVG surface shows exactly one image; two primaries is ambiguous.
+[UMAT-14] Refused, not silently dropped.
+[UMAT-18] One bad drop-in must not cost the good ones.
+[UMAT-19] A broken drop-in dir cannot stop the integration starting.
+[UMAT-20] 26 bytes, no Pillow — which is why the canvas check is cheap enough to run on
+          every drop-in at every startup.
+[UMAT-22] A layer may declare its own feature scale; the map tiles that layer at it
+          while its siblings keep the material's.
+[UMAT-23] ``scale`` and ``sample_m``, at material OR layer level, pass through the SAME
+          coercion — ``declared_number``.
+[UMAT-24] Two inputs that reach ``catalog.json`` through an OPTIONAL field and take down
+          far more than the pack that carried them.
+[UMAT-25] ``tileable`` is the one optional BOOLEAN, and it is strict where
+          ``declared_number`` is forgiving — deliberately, because the two failure
+          directions are not symmetric.
 """
 
 from __future__ import annotations

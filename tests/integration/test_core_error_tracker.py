@@ -24,12 +24,22 @@ Coverage targets
 [ET-15] RF-DOCK clause 4: error_source_for_code resolves dock/robot/unknown from the
         adapter tables, independently of the evidence axis.
 [ET-15b] a brand declaring no source tables reports every fault unattributed.
+[ET-16]  RB-ERR-1: a non-numeric code resolves against the adapter's tables.
+[ET-17]  The upstream enum's casing/whitespace must not decide the verdict.
+[ET-18]  Omission remains the safe default — nothing deducted, nothing claimed.
+[ET-19]  The two int guards are load-bearing and must NOT have been relaxed.
+[ET-24]  A brand whose error_message state IS the code gets it into `code`.
+[ET-25]  The gate, and the reason it is a DECLARATION rather than a sniff.
+[ET-26]  Attribute first — a brand may carry both, and the number is the more specific
+         signal.
 [ET-27] doc 35 §2: commit_active_run REFUSES when the latch moved on between peek and
         commit, so a fault that arrived during the durable write is not discarded.
 [ET-28] doc 35 §4: the grace window is armed ONCE per fault and skipped entirely when
         the message is already there; _cancel_grace actually cancels.
 [ET-29] ...and what expiry refuses to latch: the error cleared, or the message arrived
         between the timer firing and the callback running.
+[FIND-6] An app-started run is a real run on real hardware.
+[FIND-7] A recorded State must not be rewritten by a later edge.
 """
 
 from __future__ import annotations

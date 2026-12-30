@@ -33,6 +33,9 @@ Coverage targets
 [LW-8]  a declared label beats humanisation (`deep_plus` -> "Deep+", not "Deep Plus").
 [LW-9]  an `unknown` state still yields options — the ivy case, and the whole point.
 [LW-10] blanks and duplicates from the device are dropped.
+[LW-11] THE SECOND WRITER. Repairing stored rooms is not enough.
+[LW-12] The S6 case: the device publishes the ladder we declared, so there are no
+        aliases and the profiles must come through byte-identical.
 """
 
 from __future__ import annotations

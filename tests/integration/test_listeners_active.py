@@ -19,12 +19,23 @@ Coverage targets (high-priority: state-machine branches, user-visible behavior)
 [JP-2]  job_progress: inactive status → skipped.
 [JP-3]  job_progress: snapshot raises → swallowed, no event.
 [JP-4]  job_progress: an app-started (external) run still ticks.
+[JP-5]   Lever B is for CONTIGUOUS runs, and the exclusion is the claim.
+[JP-6]   The stuck watch rides this ticker, and must not be able to break it.
 [PB-1]  path_blockers: pause_and_event → pause + EVENT_PATH_BLOCKED.
 [PB-2]  path_blockers: cancel_and_event → cancel + JOB_FINISHED + PATH_BLOCKED.
 [PB-3]  path_blockers: event_only → just EVENT_PATH_BLOCKED.
 [PB-4]  path_blockers: pause_and_event + already-paused job → action_taken=already_paused, no pause call.
 [PB-5]  path_blockers: cancel_and_event + cancel returns not-cancelled → action_taken=cancel_failed, no JOB_FINISHED.
 [PB-6]  path_blockers: cancel_and_event that stranded rooms → also EVENT_RUN_INCOMPLETE.
+[PB-7]   (RP-008 step 3) a transition INTO a dropout sentinel triggers no rule
+         evaluation and no action — hold-previous by inaction: a clear room stays clear
+         (no cancel), a blocked room's already-taken pause persists.
+[PB-8]   (RP-008 step 4) the cancel path re-checks the triggering rule with a KNOWN
+         state at action time; a rule that no longer matches suppresses the cancel and
+         reports it.
+[PB-9]   (RP-008 / GUARD-2) two rapid genuine edges coalesce: one evaluation runs, one
+         re-check queues behind it, and the job — already cancelled by the first — is
+         not cancelled twice.
 [LC-1]  lifecycle: completion signals met → finalize + JOB_FINISHED + save.
 [LC-2]  lifecycle: signals not met → observed recorded, no finalize/event.
 [LC-3]  lifecycle: finalized MOP job → post-job water amendment registered.
@@ -49,6 +60,11 @@ Coverage targets (high-priority: state-machine branches, user-visible behavior)
         active — a cloud blip mid-recharge does NOT finalize (avoids a truncated sample).
 [LC-10] lifecycle: PARITY — recharge-end driven through the real listener + real
         manager/ActiveJobTracker matches the direct-call contract (AJI-13).
+[LC-11]  RP-010/RF-06 (CAN-3).
+[LC-12]  Two vacuums; only one claims the changed entity.
+[LC-13]  When a lifecycle signal dies unmatched, it must say so.
+[LC-14]  `maybe_handle_external_run` returning True must set any_changes.
+[LC-15]  The control for [LC-14]: False must NOT persist.
 """
 
 from __future__ import annotations

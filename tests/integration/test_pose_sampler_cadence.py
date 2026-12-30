@@ -14,6 +14,7 @@ the NEXT tick for the SAME vacuum.
        from being sampled the same tick.
 [PC-3] POSE-2: a vacuum whose previous sample is still in flight is skipped,
        not sampled again, on the next tick.
+[PC-4] A mixed fleet is the normal case, and one member declares nothing.
 """
 
 from __future__ import annotations

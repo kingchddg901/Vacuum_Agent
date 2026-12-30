@@ -26,6 +26,7 @@ Coverage targets
 [ECV-17] detect_room_segments: expected_room_count recovery rescues a deferred region (deficit marker + confidence floor).
 [ECV-18] detect_room_segments: per-region scoring block populates every derived key (role/state/confidence/edit_readiness).
 [ECV-19] detect_room_segments: accepted split child masks are APPLIED to the emitted segments, not discarded in favour of the parent.
+[ECV-20] A deficit must not be satisfied by manufacturing rooms.
 [ECV-21] colour_distance: a grown mask outside its area window at BOTH ends.
 [ECV-22] colour_distance: two centres growing into one region are deduped.
 [ECV-23] colour_distance: a split covering under 38% of the component is refused.

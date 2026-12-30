@@ -14,6 +14,19 @@ multiple times for the same finalized job"), and NO test covered it, which is wh
 [XO-4] a normal single finalize is unaffected (the happy path must stay untouched).
 [XO-5] a claim orphaned by a crash/restart is cleared at startup — otherwise that job
        could never finalize again, which is worse than the duplicate it prevents.
+[XO-6] The point of XO-5: after the claim is cleared, finalize must actually work.
+[XO-7] ED-1 REGRESSION. The claim must live at the CHOKEPOINT, not on the core-manager
+       wrapper.
+[XO-8] RP-001 / HW-FINAL-1. The permanent gate must be written INSIDE the claimed
+       window, before release -- not left for the caller's mark_active_job_finalized
+       (which runs after an await).
+[XO-9] A dict result WITHOUT `completed_job` (e.g.
+[XO-10] GATE4 Q1. A finalize call against a vacuum/map with NO stored active-job record
+       must refuse -- no claim-less fallback, no body run.
+[XO-11] RP-002/RF-01 (REVIEW D1).
+[XO-12] RP-002/RF-01 (REVIEW D1).
+[XO-13] The happy path -- a stranded job that actually finalizes -- stays untouched by
+       the refusal branches.
 """
 
 from __future__ import annotations

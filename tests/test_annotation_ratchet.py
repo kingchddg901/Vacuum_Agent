@@ -38,6 +38,12 @@ Measured both ways.
 
 ON ADDING A TYPE CHECKER. This gate is NOT a step towards one. The repo has deliberately
 not got one, and that is the owner's decision rather than a side effect of a bug fix.
+
+Coverage targets
+----------------
+[AR-2] The detector fires on a KNOWN-BAD input, so [AR-1] passing means something.
+[AR-3] The variadic and non-tuple cases are EXCLUDED, not miscounted.
+[AR-4] The source walk is non-empty and includes the two files the fixes touched.
 """
 
 from __future__ import annotations

@@ -25,6 +25,8 @@ a line that runs.
 SO THE GATE HAS TO MOVE THE THRESHOLD. Asserting "a run of 2 blocks" would be a
 third copy of the same number, green against the very defect it was written for.
 [RPL-3] patches the shipped constant and requires the report to follow it.
+[RPL-4] The printed row is the operator's whole reading, so pin its shape.
+[RPL-5] A record this check cannot read is skipped, not fatal.
 
 THE SHIPPED FUNCTIONS ARE THE ORACLE HERE, fixtures included: [RPL-2] asserts the
 four row chains really are runs of 0/1/2/3 using `monotone_shift_run` itself, so a

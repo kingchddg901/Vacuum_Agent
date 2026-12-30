@@ -46,6 +46,13 @@ Coverage targets (high-priority: adapter-degraded gates, state-machine branches)
          room list and the generic sentence.
 [RPS-24] A5-AG-2: reason_params is declared on the base shape, so a ready
          preflight has the same keys as a blocked one.
+[RPS-25] One job, seven rule shapes, one block.
+[RPS-26] The method is called on every blocker state change, and the caller fires an
+         event on whatever it returns -- so returning the same block twice would re-
+         pause a run already paused for that reason.
+[RPS-27] A map where someone wrote blocker rules but no room grants access to any other.
+[RPS-28] `_safe_int`, `_safe_float` and `_display_label` are copied into this module
+         from `core/manager.py` -- the comment above them at :75 says so.
 """
 
 from __future__ import annotations

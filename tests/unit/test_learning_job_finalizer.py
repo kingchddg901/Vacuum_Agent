@@ -1,5 +1,14 @@
 """Unit tests for learning/job_finalizer.py — pure-function helpers.
 
+[JF-1]  resolved rooms gain estimate fields from the snapshot timeline, matched first by
+        room_id then by slug; unmatched rooms pass through.
+[JF-2]  missing/empty snapshot or timeline → completed_job untouched.
+[JF-3]  past the floor (2 min cleaned), a run far under the learned estimate is flagged
+        early_return_likely_cancelled.
+[JF-4]  when the learning estimate raises, expected falls to 0 → a 1.0 min floor; a
+        2-min run clears it → duration_not_short (not a cancel).
+[JF-14] The per-phase and per-room shape guards SKIP a bad row and keep going.
+[JF-15] The timings source is independent of the phase source.
 [JF-16] _apply_snapshot_estimates_to_completed_job: the estimate join matches by room_id
         then by slug, enriches both copies of the room list, and PRESERVES every row it
         cannot enrich rather than dropping it.

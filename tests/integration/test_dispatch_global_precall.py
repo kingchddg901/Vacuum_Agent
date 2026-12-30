@@ -40,6 +40,10 @@ Mixed-batch safe water (mixed_mode_water_policy="safest"):
         so one brand's broken select cannot abort a run it was never protecting.
 [GPC-14] a missing target WITHOUT the safest marker warns and continues -- the
         best-effort half of the [GPC-6d] refusal.
+[RGS-17] The outline is the PLAN's own answer, and asking for it must cost nothing.
+[RGS-18] A charge-wait stage keeps its INDEX and loses its block.
+[RGS-19] `current` is what the card seeds its pickers from, so it has to speak the same
+         language as `options`.
 
 Idempotence (issues #78/#79) -- this entry runs once at job start AND once per phase,
 so a strict-order run re-sent an identical value at every room start and a robot that

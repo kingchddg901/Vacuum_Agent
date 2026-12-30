@@ -31,6 +31,7 @@ true.
 [ISO-3] no dynamic import escapes the static check
 [ISO-4] no runtime reach into a passed-in object's privates
 [ISO-5] the detector detects — the instrument is exercised against a real leak
+[ISO-6] A brand package may reach any FOREIGN integration.
 """
 
 from __future__ import annotations

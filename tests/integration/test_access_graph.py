@@ -27,6 +27,9 @@ Coverage targets (high-priority: state-machine branches, rule eval, contracts)
 [AG-13b] A6-AGX-3: one PRE-EXISTING violation no longer greys out every target.
 [AG-10b] A6-AGX-1: get_access_graph_health distinguishes blank from partial.
 [AG-10c] A6-AGX-1: a blank graph names the rooms a dock room would strand.
+[AG-15]  (RP-008 / GUARD-1) dropout sentinels are INDETERMINATE for every value operator
+         — negating operators especially must NOT match them (a not_equals rule used to
+         cancel a live run when a door sensor's battery died).
 [AG-16]  A5-AG-2: access_graph_block_rooms names the rooms the refusal is about.
 [AG-16b] A5-AG-2: a room-less issue names nothing rather than a placeholder.
 [AG-16c] A5-AG-2: set-valued issues (cycles, dock rooms) are deduped and named.
@@ -36,6 +39,10 @@ Coverage targets (high-priority: state-machine branches, rule eval, contracts)
 [AG-18]  INNPA4ZV: every emitted code carries the params its locale string names.
 [AG-18b] INNPA4ZV: list params arrive UNJOINED — the separator is the locale's.
 [AG-18c] INNPA4ZV: params are the values the English sentence interpolates.
+[AG-19]  A non-dict `effect` becomes an empty one rather than a crash.
+[AG-20]  Only a blocker may exclude; a modifier that says so is corrected.
+[AG-21]  `rules` is read off the stored room, so it need not be a list.
+[AG-22]  The managed-rooms walk tolerates a corrupt row.
 """
 
 from __future__ import annotations

@@ -23,6 +23,7 @@ Coverage targets
 [MIG-7] idempotent: the second run is a no-op, and an edited-back room stays edited.
 [MIG-8] planning is pure — planning alone mutates nothing.
 [MIG-9] the retired-value fold is subsumed without any retired-value map.
+[MIG-10] A RETIRED value the brand aliases keeps its MEANING, not the default.
 [MIG-11] a run that saw NO adapter does not latch the one shot; an install with no
          stored rooms does (nothing to come back for).
 [MIG-12] a target that can NEVER be adjudicated defers quietly (DEBUG), and still

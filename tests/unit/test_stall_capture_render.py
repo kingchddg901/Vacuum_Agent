@@ -23,6 +23,8 @@ Coverage targets
         historical 30 s so a fast brand's picture does not change.
 [SC-13] sparse samples render as breadcrumbs, never a line — what lets the window widen
 [SC-14] C16: a NON-FINITE pose point is rejected by `_norm_to_px`, and an infinite
+[SC-17] Direction of travel must be IN THE PIXELS, encoded as lightness.
+[SC-18] The arc-length spacing exists so ONE implementation serves both brands.
 [SC-20] a trail point whose ELEMENTS are not numbers is skipped -- the shoulder
         just past [SC-5]'s shape guard, which answers None/str before the float().
 [SC-21] room_id <= 0 yields no cells. The raster background IS 0, so the ablated

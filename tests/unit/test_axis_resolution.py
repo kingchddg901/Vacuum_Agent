@@ -25,6 +25,9 @@ Coverage targets
        field rather than only the ones in the table.
 [AX-7] **every candidate field is a real vocabulary field** — a typo in the table would
        silently resolve to a key nothing writes.
+[AX-8] ORDER IS LOAD-BEARING, and the obvious order silently defeats the fold.
+[AX-9] Eufy and Dreame name the axis canonically, so there is nothing to fold — and the
+       fold must not disturb them.
 """
 
 from __future__ import annotations

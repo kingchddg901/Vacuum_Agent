@@ -56,6 +56,43 @@ Coverage targets
 [INIT-14] RP-039/RF-16: a LATE mid-setup failure (panel registration) unwinds
           every step that registered before it — services, listeners, trackers,
           forwarded platforms, hass.data/runtime_data pointers.
+[INIT-15] After a NORMAL unload, no listener has left state behind.
+[INIT-16] A cancel fires EVENT_JOB_FINISHED with finalize_result=None, so the payload
+          carries no `job_path` -- and on that path the latch was deliberately never
+          harvested, which makes it the run's ONLY surviving evidence of the fault.
+[INIT-17] A latch whose `current_message` is non-empty means the fault is still live,
+          and sensor/__init__.py:587-588 states the rule: it is left in place so the
+          user still sees the error after the job ends and must acknowledge it
+          themselves.
+[INIT-18] EVENT_JOB_FINISHED is a public HA bus event, so any automation can fire it --
+          and the integration itself can too: `FINALIZE_LEARNING_JOB_SCHEMA` declares
+          `map_id` as vol.Optional (learning/services.py:105), the handler finalizes
+          through the RESOLVED map, and the event at :502-514 then fires
+          `str(call.data["map_id"])` -- the RAW value. A service call with `map_id: ""`
+          on a vacuum whose active map resolves therefore finalizes successfully and
+          emits this exact payload: a real `job_path` beside a blank map id.
+[INIT-19] Every callback-driven refresh in this module funnels through
+          `_request_entity_state_write`, and the manager's callbacks can arrive from
+          worker threads.
+[INIT-20] The 60-second overlay tick warms the map_state_source cache for automations
+          and templates.
+[INIT-21] The tick prefers the LIVE active map and falls back to the first STORED one,
+          for the reason the comment gives: otherwise the sensor sticks at `present:
+          false` with no cache at all until the active-map entity is ready.
+[INIT-22] ENT-ORPHAN-1. A per-(vacuum, map) active-job sensor whose map no longer exists
+          would otherwise sit in the registry permanently `unavailable` -- found with
+          two real orphans on the maintainer's box and reported independently from the
+          2.1.0 beta. The sweep's whole body, the log line and the `async_remove`, had
+          never run.
+[INIT-23] ConfigEntryNotReady, not a crash and not a half-loaded entry.
+[INIT-24] The per-room icon pickers were dropped; their registry rows were not.
+[INIT-25] `async_remove_config_entry_device` guards on BOTH halves.
+[INIT-26] Registering the same panel twice raises ValueError, and that is fine.
+[INIT-27] The options listener's only job, and it has to actually reload.
+[INIT-28] The interval carry-over has to reach disk, not just memory.
+[INIT-29] The set only ever GREW, which is why a one-shot sweep exists.
+[INIT-30] A registered service outliving the thing it drives.
+[INIT-31] Mid-setup failure during the panel loop removes the earlier panels.
 """
 
 from __future__ import annotations

@@ -39,6 +39,7 @@ Coverage targets
 [LE-32] _find_room_match: passes 3, 4 and 5 each WIN a contest against the rungs
         below them -- which is the only way to pin a rung, since the function returns
         no rung indicator and a broken rung hands its entry down intact.
+[LE-48] The same all-mop job projects the same mop minutes either spelling.
 """
 
 from __future__ import annotations

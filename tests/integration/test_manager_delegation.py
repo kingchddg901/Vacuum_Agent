@@ -31,6 +31,7 @@ Coverage targets
         not a candidate here (issue #49, dry_mop vs stop_dry_mop).
 [CMR-1e] ...and the ownership rule is proper-superset only, so a merely-different
         rival still abstains rather than being resolved by tiebreak.
+[CMR-2]  live:ENT-13 — a declared role that resolved records WHY.
 """
 
 from __future__ import annotations

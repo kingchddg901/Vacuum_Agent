@@ -20,6 +20,14 @@ proved nothing — the bug lives past a guard that most setups never get through
 A NameError is the loudest possible signal that a line has ZERO coverage: it cannot
 survive a single execution. So the test below is written to REACH the line, and
 [SWT-1] would have failed on the day the bug shipped.
+[SWT-2] The tick's `if not active_job` guard is DEAD CODE, and this pins it.
+[SWT-3] No call site in core/manager.py uses the BARE name.
+[SWT-4] C36. Every member of NON_CLEANING_PHASE_TYPES must exempt the watch.
+[SWT-5] C36's other half — the exemption must still REFUSE.
+[SWT-6] the dedup latch, which is the whole reason this is not a notification storm.
+[SWT-7] the latch must CLEAR, or a second real stall is silent.
+[SWT-8] one physical stall must not produce two notifications.
+[SWT-9] the payload is what the notification is written from.
 
 It is also a counter-example worth recording. The 2026-08-17 walk concluded that
 "not one of the 22 families was a defect in unclaimed code — every one was a defect

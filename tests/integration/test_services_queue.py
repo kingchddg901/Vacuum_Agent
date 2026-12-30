@@ -19,6 +19,13 @@ Coverage targets
         get_queue_steps emits ({after_index, step: {type, ...}}), not just
         the flat write shape -- the documented round trip doesn't need
         hand-flattening first.
+[SQ-10] add -> read -> remove -> clear, entirely through the service layer.
+[SQ-11] set_queue_breaks is the reorder/retarget path — it REPLACES, so the previous
+        break must not survive it.
+[SQ-12] The asymmetry that makes the queue survive a restart.
+[SQ-13] add_queue_zone is a separate service from add_queue_break precisely because the
+        break schema rejects break_type=zone (SQ-8).
+[SQ-14] R2-COV-1, the last uncovered line.
 """
 
 from __future__ import annotations

@@ -14,6 +14,23 @@ Coverage targets
 [MSV-16b] set_map_overlay_visibility REFUSES an unknown map_id instead of minting a phantom durable bucket for it (RP-028/SERVIC-1).
 [MSV-19] rename_saved_zone refuses an unknown map_id the same way its create_saved_zone sibling already did.
 [MSV-20] the RP-028 sweep: all 14 remaining write handlers refuse an unknown map_id, each via its OWN refusal key (saved / deleted / available / cleaned), and mint nothing. Plus the managed-case control, without which a blanket refusal would pass.
+[MSV-21]  Rung 2: no map_id given, so the vacuum's active map is used.
+[MSV-22]  Layout-scoped uploads are validated BEFORE any file is written.
+[MSV-23]  RP-029/ZONE-C-1: "indeterminate != match".
+[MSV-24]  A permission error is not the same as an absent file, and neither blocks.
+[MSV-25]  `clean_saved_zone` carries its own copy of `clean_saved_zones`' ladder.
+[MSV-26]  "sizing is advisory; a fetch failure must not break the read".
+[MSV-27]  A dispatch failure is an ERROR, not a refusal -- and both handlers agree.
+[MSV-28]  RP-006/IMAGE--3: the gate checks `available`, not truthiness.
+[MSV-29]  A layout owns files, and deleting it must take all of them.
+[MSV-30]  create_saved_zone sizes the zone when it safely can, and never fails on it.
+[MSV-31]  A power-user override for the post-map-switch coordinate-frame gate.
+[MSV-32]  The card can hand up a JPEG, and it is converted rather than refused.
+[MSV-33]  Two independent protections in one loop over caller-supplied segments.
+[MSV-34]  FURNIS-5: stamp the authoring frame's version, or stamp None.
+[MSV-35]  A stored assist path that is not on disk must not reach the engine.
+[MSV-36]  A declared assist path that IS on disk reaches the engine, with no light
+          variant.
 """
 
 from __future__ import annotations

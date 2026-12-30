@@ -19,6 +19,7 @@ unlike a charge_wait/wait which a dock poller drives.
         boundary, mode from has_mop_mode, area from the saved zone) + EMPTY room_timing.
 [ZN-12] the completed-job recorder folds a single-zone observation into map_bucket['learned_zones'];
         a cancelled outcome records nothing (a partial zone must not under-count the average).
+[ZN-13] Wave 3: learned_zones becomes REPAIRABLE.
 """
 
 from __future__ import annotations

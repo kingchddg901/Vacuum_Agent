@@ -71,6 +71,7 @@ Coverage targets
          through to resegment_pending_record. RXR-3 covers the absent-file except.
 [ERO-3]  return overhead: a non-cleaning span whose two timestamps are EQUAL is a
          zero-length interval and is skipped, not booked as a 0 s row.
+[FIND-6] the error latch reaches the pending record, and is released only after.
 [EXT-FIN-4]  _finalize_external_run: a room_stats.json that IS present passes its
          room_baselines through to build_pending_record. EXT-FIN-1 covers the
          absent-file except; this is the other half, and the only thing that

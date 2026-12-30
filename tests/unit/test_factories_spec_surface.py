@@ -21,6 +21,9 @@ Coverage targets
 [SPEC-4] instance attributes the class assigns at runtime are present.
 [SPEC-5] the hand-maintained instance-attribute list is not STALE.
 [SPEC-6] a bare MagicMock accepts all of the above — the control.
+[SPEC-7] autospec turns the manager's `async def` methods into AsyncMocks — which is the
+         point (a caller that forgets to await now fails) but also means
+         `hass.async_create_task(mgr._async_save_logged())` builds a REAL coroutine.
 """
 
 from __future__ import annotations

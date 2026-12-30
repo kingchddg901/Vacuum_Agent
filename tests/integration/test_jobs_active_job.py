@@ -55,6 +55,10 @@ Coverage targets
 [AJI-38] async_cancel_active_job: a sequenced job gets _cancel_in_flight set before return_to_base (stops the watchdog re-dispatching during cancel).
 [AJI-35] _job_status_summary: status string covers each lifecycle/outcome branch.
 [AJI-36] _job_status_summary: a started job names the current room from resolved_rooms.
+[AJI-39] RP-010/RF-06: an ATOMIC job (no phases) also gets _cancel_in_flight set before
+         return_to_base -- the flag is now universal because it is also the single-
+         flight latch, and an atomic job needs single-flight protection exactly like a
+         phased one.
 [AJI-40] non-cleaning accumulator: the VACUUM entity's transitions open/close it.
 [AJI-41] non-cleaning accumulator: other watched entities do not drive it.
 [AJI-42] non-cleaning accumulator: a dropout closes it despite the history filter.

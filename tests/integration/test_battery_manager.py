@@ -54,6 +54,9 @@ Coverage targets
 [BM-33] B2: a sample that CLOSES a session still writes immediately. A closed
         session is a durable record, not a re-derivable reading, so it does not get
         the crash-window trade the samples get.
+[BM-34] Every timestamp in this module arrives through `_parse_iso`.
+[BM-35] The retained-qualifying scan walks persisted session history.
+[BM-36] The legacy `min_per_pct` field, present only on pre-regime-split records.
 """
 
 from __future__ import annotations

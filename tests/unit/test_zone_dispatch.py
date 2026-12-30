@@ -9,14 +9,33 @@ DOWN, vacuum y grows UP) mimicking a Roborock map crop, so the inverse must un-f
 [ZDM-4] collinear points -> None (degenerate).
 [ZDM-5] a corrupted (non-affine) correspondence -> refuse (None), not a bad dispatch.
 [ZDM-6] reversed-corner rects are min/max-ordered in mm.
+[ZDM-9]  GEO-4/RB-8: a room corner that projects OUTSIDE the image is skipped (not
+         accepted as a clamped edge point) — correspondences_from_mapdata's own
+         docstring claims clamped corners are simply skipped; prove it's actually true.
 [ZDM-10] a None / wrong-length correspondence is skipped; the fit survives.
 [ZDM-11] a non-numeric correspondence is skipped; the fit survives.
 [ZDM-12] the residual skips them too -- a junk row cannot cause a FALSE refusal.
 [ZDM-13] a rect of the wrong shape refuses the WHOLE batch (never a partial clean).
 [ZDM-14] a rect of the right shape with unusable values refuses.
+[ZPT-1]  the go-to converter recovers device-mm for a normalized point, inverting the
+         SAME Y-flipped affine as the zone converter: forward a target mm to normalized,
+         convert back, get the mm.
+[ZPT-2]  the safety contract: too few / collinear correspondences, or a malformed point
+         -> None, so dispatch_goto REFUSES rather than send the robot to a guess.
+[ZPT-3]  the render's map_frame_offset_mm must ALSO shift the correspondences'
+         NORMALIZED side — the card renders (and the user taps) WITH the offset, so the
+         affine fit must too, or a go-to lands ~offset away.
 [ZPT-4]  go-to refuses when the round trip does not validate -- the safety contract.
 [ZPT-5]  a 2-long point with unusable values refuses (neither the caller nor the
          service schema catches this one).
+[DGT-1]  correspondences_from_mapdata dispatches a Dreame MapData to the Dreame builder
+         (parser path returns [] on this shape), and an INDEPENDENT interior point —
+         projected the SAME way the render's _n does — inverts back to its true vacuum-
+         mm.
+[DGT-2]  map_frame_offset_mm shifts the NORMALIZED side (render frame), mm side stays
+         TRUE — the Dreame analog of ZPT-3.
+[DGT-3]  refuse-safe inputs: no dimensions or no segments -> [] (dispatch then refuses
+         rather than sending the robot to a guess).
 
 ELEVEN of these twelve statements are unreachable through either production caller
 -- the service schemas coerce and length-check, and the correspondence producer

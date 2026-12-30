@@ -36,6 +36,21 @@ Coverage targets
          "generic") and keeps has_attribute_rooms (scalar supports_rooms).
 [CAP-11] get_vacuum_capabilities self-heals a stale persisted model_family: re-detects
          (even refresh=False) when the adapter now declares a different family; idempotent.
+[CAP-12] A per-run role must not borrow the LIFETIME TOTAL entity.
+[CAP-13] A disabled entity is not a missing one, and needs the opposite fix.
+[CAP-14] "Died" and "ran and found nothing" must not look identical.
+[CAP-15] The scope with field evidence behind it.
+[CAP-16] Registry ORDER must never be the tiebreaker.
+[CAP-17] Ruled: "override wins — it's a user choice."
+[CAP-18] REGRESSION: _entity_bindings read `augmentation` one line BEFORE it was
+         assigned.
+[CAP-20] ISSUE #68 — `active_map_available` keyed on presence, so it read True against
+         an entity reporting `unavailable`.
+[CAP-21] `_sibling_traits` reads the REGISTRY, and a caller's list can outrun it.
+[CAP-22] Rung 1 of the tie-breaker, and the only one needing no registry data.
+[CAP-23] Rung 4, and the refusal that stops it firing on a new vacuum.
+[CAP-24] Three skips in the candidate walk, each a different kind of useless id.
+[CAP-25] Issue #51 -- the rung that survives a translated entity name.
 """
 
 from __future__ import annotations

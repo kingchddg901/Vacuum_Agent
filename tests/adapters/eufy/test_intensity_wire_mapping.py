@@ -32,6 +32,8 @@ Coverage targets
 [CIW-1] each declared intensity maps to a distinct wire value.
 [CIW-2] every wire value is one robovac_mqtt's CLEAN_EXTENT_MAP accepts.
 [CIW-3] the declared option ORDER stays fastest -> slowest (the VA standard).
+[CIW-4] A built-in profile naming an undeclared intensity would dispatch a value the
+        device drops, and the card would render no selected chip for it.
 """
 
 from __future__ import annotations

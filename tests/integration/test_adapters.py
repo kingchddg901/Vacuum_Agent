@@ -21,6 +21,9 @@ Coverage targets
 [CL-2]  load_stored_adapter_configs: register exception is swallowed.
 [CL-3]  save / delete / get_stored_adapter_config round-trip.
 [CS-1]  ADAPTER_CONFIG_SCHEMA is importable and has the required top-level keys.
+[RC-3]  A hint key the reader does not know is a SILENT no-op.
+[RC-4]  Every permissive default in this framework resolves to a concrete EUFY answer
+        rather than to a refusal.
 """
 
 from __future__ import annotations

@@ -22,6 +22,7 @@ Coverage targets
 [SSK-2] the mutation control: an id with no key is reported.
 [SSK-3] every id an adapter actually DECLARES is keyed — the subset that renders today.
 [OA-1] `_order_advisory` has exactly one sentence, and returns None when order is honoured.
+[OA-2]  a gate over a function that always answers the same thing proves nothing.
 """
 
 from __future__ import annotations

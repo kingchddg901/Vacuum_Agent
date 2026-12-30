@@ -37,6 +37,8 @@ Coverage targets
 [PTR-10] no declared ``path_type_options`` means "cannot judge", never "reset it".
 [PTR-11] every axis named in ``RESIDUE_FIELDS`` is a real vocabulary axis — a rename
          would otherwise narrow the repair to nothing, silently.
+[PTR-12] THE CLEANING REDUCTION A CAPITAL LETTER WOULD HAVE CAUSED.
+[PTR-13] The other arm: normalisation must not swallow a real retirement.
 """
 
 from __future__ import annotations

@@ -11,6 +11,7 @@ Coverage targets
 [SR-7]  update_room_fields handler: not-updated → no save.
 [SR-8]  reconcile_room handler: success delegates + saves; exception wrapped as HomeAssistantError.
 [SR-9]  update_room_fields color validator: normalizes #rgb/#rrggbb, clears on empty, rejects garbage.
+[SR-10] ROOMS-2: null is not a selection -- omit the key instead.
 
 The discover_rooms handler + the error-wrapping branches run through the
 module-level _handle_* coroutines with a mock manager (the real service path

@@ -9,6 +9,13 @@ swap the deprecation warning asks for is an AttributeError on every core below 2
 These pin the only form that is correct on both sides. [DCE-5] is the one that notices
 if the REAL class moves again; the rest pin the branches against hand-built shapes,
 because the installed core can only ever present one of them.
+
+Coverage targets
+----------------
+[DCE-1] Below 2026.8 the only answer is the field; the fallback must take it.
+[DCE-2] On 2026.8+ the deprecated property must not be read AT ALL.
+[DCE-3] A pre-migration composite spans entries; the new name names only one.
+[DCE-4] Callers iterate the result inside registry walks; empty, never a raise.
 """
 import pytest
 

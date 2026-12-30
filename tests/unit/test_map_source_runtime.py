@@ -15,6 +15,9 @@ PURE given injected plain data — tested here without Home Assistant.
         dreame_result_from_candidates): the path map_source_coordinator takes whenever the
         MapData read is not present. Fixtures derive from robin's real transform
         (px = 682 + x*0.08, py = 845 - y*0.08, image 936x992, dock {-553,132}).
+[MSR-5] At the depth cap the dump stops and names the type, nothing deeper.
+[MSR-6] The happy path, so the two failure rows below mean something.
+[MSR-7] `__slots__ = "rooms"` is legal Python and means ONE slot, not four.
 """
 import base64
 

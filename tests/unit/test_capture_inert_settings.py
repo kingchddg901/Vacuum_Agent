@@ -24,6 +24,8 @@ Coverage targets
 [CAP-3] vacuum_mop keeps everything — both halves apply.
 [CAP-4] an unknown/absent mode drops nothing (never guess).
 [CAP-5] water_level and mop_intensity go together — one device value, two labels.
+[CAP-6] The caller uses the return value; pinning identity so a future refactor to a
+        copy does not silently leave the caller with the un-filtered original.
 """
 
 from __future__ import annotations

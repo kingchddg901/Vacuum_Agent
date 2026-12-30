@@ -15,6 +15,7 @@ not run on a schedule.
 
 WHAT THIS CHECKS — only what it can check honestly, offline and without network:
 
+[RL-0] Guard the guard: if the path is wrong, everything below passes vacuously.
 [RL-1] every repo-relative path the README references exists on disk;
 [RL-2] every published docs-site URL maps to a real source file under ``docs/``;
 [RL-3] every in-page anchor matches a heading that is actually present;

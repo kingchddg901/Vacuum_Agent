@@ -48,6 +48,9 @@ Coverage targets
 [LS-25] a removed watched entity (new_state=None) is ignored, not dereferenced.
 [LS-26] a dock edge arriving with no runtime manager is ignored. The event has to
         be a GENUINE edge or the guard is invisible.
+[GUARD-3]       a currently-unavailable prior dock_status reading is likewise not a
+                known real state — recovery from an unavailable blip must not be
+                recorded as a fresh dock cycle either.
 
 ⚠ [LS-25] and [LS-26] call the CAPTURED handler, not the bus. HA catches and logs
 exceptions raised inside a @callback, so firing through `hass.states.async_set`

@@ -38,6 +38,12 @@ moves hardware" -- so "is it declared at a site?" is meaningless: it is declared
 in `00b`, because the reasoning IS the artifact. The meaningful question is the
 reverse. A PN that nothing cites is a document with a token on it, so [RR-4]
 asks whether anything actually points at it.
+
+Coverage targets
+----------------
+[RR-1] An anchor declared in source has an entry in its registry.
+[RR-2] A registry entry names a real anchor site.
+[RR-3] Each RN set has exactly one primary and at least one replica.
 """
 
 from __future__ import annotations

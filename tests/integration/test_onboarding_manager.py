@@ -14,6 +14,10 @@ Coverage targets
 [OB-6b] DR-ONB-1: a CHAINED remap ({1:2,2:3,3:4}) must not eat its own output.
 [OB-6c] DR-ONB-1: a SWAP ({1:2,2:1}) must not land a confirmation on the wrong room.
 [OB-6d] an unremapped confirmation survives verbatim; the dict keeps its identity.
+[OB-7]  A core path's fallback must not yield a BRAND'S word.
+[OB-8]  THE LARGER DEFECT. A per-map brand got an unconditional False.
+[OB-9]  DR-ONB-2's refusal is scoped to the shape whose premise it rests on.
+[OB-10] [OB-9]'s control, and the reason it is a separate test.
 """
 
 from __future__ import annotations

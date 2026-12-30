@@ -11,6 +11,10 @@ Coverage targets
 [QE-7]  build_active_job_state: no phases arg -> phase keys absent (atomic, unchanged).
 [QE-8]  build_active_job_state: phases arg -> phases + current_phase_index + phase_count stored.
 [QE-9]  advance_active_job_phase: atomic/last -> None; mid -> swaps to next phase, resets progress.
+[QE-10] RP-012/RF-31 (DQ-PH-6): _native_current_room_id resets with its sibling
+        current_room_id -- left alone, the previous phase's native-signal room id
+        survives the advance while current_room_id moves on, so the two pointers
+        DISAGREE.
 """
 
 from __future__ import annotations

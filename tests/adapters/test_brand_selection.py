@@ -17,6 +17,11 @@ Coverage targets
         system wants an adapter, not a switch. See adapters/brands.py.
 [BR-6]  a detector that throws is skipped rather than taking setup down.
 [BR-7]  register_brand_adapter actually calls the resolved brand's registrar.
+[BR-8]  `robovac_mqtt` identifies a Eufy — the test brands.py said couldn't exist.
+[BR-9]  No `_device_for_vacuum` monkeypatch here — that is the point.
+[BR-10] The leak, closed. This test previously asserted the opposite.
+[BR-11] No registry entry is a real answer, not a brand.
+[BR-13] The guard on the example the two tests below depend on.
 """
 
 from __future__ import annotations

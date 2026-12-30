@@ -26,6 +26,7 @@ Coverage targets
          Roborock case, which no machine in this house can show.
 [MER-10] THE SAFETY GUARD: no retired id is still declared by a brand, and no id is both
          renamed and retired. This is the only way the pass could delete a live entity.
+[MER-11] The failure that was `debug` and hid a real one.
 """
 
 from __future__ import annotations

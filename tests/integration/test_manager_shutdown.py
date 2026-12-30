@@ -12,6 +12,11 @@ async_save() becomes a no-op once shut down.
 [MS-2] async_save is a no-op after shutdown (belt-and-braces).
 [MS-3] double-reload: the old manager's late-firing save cannot clobber the
        new manager's data once the store is re-read fresh.
+[MS-4] R2-BUG-6. __init__.py registers async_shutdown via entry.async_on_unload BEFORE
+       awaiting async_initialize -- deliberately, so a mid-setup failure still tears
+       down.
+[MS-5] The other half of R2-BUG-6's guard: once the store HAS been read, unload must
+       still flush it.
 """
 
 from __future__ import annotations

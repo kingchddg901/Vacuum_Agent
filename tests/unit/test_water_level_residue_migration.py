@@ -34,6 +34,9 @@ Coverage targets
 [WLR-9]  positional mapping, derived: every retired rung maps to its own index.
 [WLR-10] a SHORTER device ladder clamps down, never up — under-mop over wet-mop.
 [WLR-11] identical ladders declare no aliases at all, so the S6 is inert.
+[WLR-12] THE DEFECT THE PRE-RELEASE AUDIT CAUGHT, and it made this whole repair a no-op
+         on the install it was written for.
+[WLR-13] The other arm: deferring is only correct if the work later happens.
 """
 
 from __future__ import annotations

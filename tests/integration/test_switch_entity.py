@@ -22,6 +22,7 @@ which is what made `switch.py` the joint-lowest file in the package at 83.74%.
 [SWO-4b] ...and fails CLOSED when the subsystem disappears under a live entity.
 [SWO-5]  toggling stores intent and reaches NO device — toggling off especially must
          not clear a sequence the user set in their own vendor app.
+[SWO-6]  The stale-removal loop sweeps EVERY stale switch, not just the first.
 """
 
 from __future__ import annotations

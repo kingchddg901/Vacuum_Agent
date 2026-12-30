@@ -26,6 +26,8 @@ Coverage targets
         backstop fires on the publish and re-registers.
 [VCW-2] the room entity's ATTRIBUTES change too, not just the config.
 [VCW-3] a provider that was ready on time arms nothing and changes nothing.
+[VCW-4] THE BUG THAT COULD TAKE THE INTEGRATION DOWN, caught by the pre-release audit
+        and invisible to every other test.
 [VCW-5] the vendor SDK is imported at COLLECTION, so its daemon threads cannot
         fail the teardown of whichever test forces a Roborock first.
 """

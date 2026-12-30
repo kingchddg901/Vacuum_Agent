@@ -28,6 +28,7 @@ Coverage targets
          state (`has_attribute_rooms` -> `supports_rooms`), and refreshing
          capabilities re-runs the live registry sweep (`maintenance_sources`).
          Neither is repairable by the other, so both are asserted.
+[PROV-2] A corrected config is not a corrected card -- on THIS hop as well.
 """
 
 from __future__ import annotations

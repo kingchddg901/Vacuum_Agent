@@ -5,6 +5,10 @@ Coverage targets
 [SNP-1]  get_pause_timeout_settings returns default settings.
 [SNP-2]  set_pause_timeout_settings persists and returns updated value.
 [SNP-3]  get_upkeep_snapshot returns a response dict.
+[SNP-4]  Both reads return the honest empty payload, not an error.
+[SNP-5]  THE POINT OF THIS TEST IS THE CALL SITE, not the payload.
+[SNP-7]  The write path end to end, through the registered service.
+[SNP-8]  ABSENT means CLEAR -- hand the question back to detection.
 
 Note: get_dashboard_snapshot is excluded — it requires live entity state that
 is not available in isolated tests. (Pre-SNAP-2 this docstring also noted it

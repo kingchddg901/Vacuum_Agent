@@ -16,6 +16,8 @@ Coverage targets
 [MN-2]  MaintenanceRemaining interval from storage, else default.
 [MN-3]  MaintenanceRemaining attributes from the cached result.
 [MN-4]  _refresh_cache flips availability from source_available.
+[MN-5]  `async_update` is how Home Assistant drives this sensor, and it had no test.
+[MN-6]  The interval is persisted, so its shape is whatever any past version wrote.
 """
 
 from __future__ import annotations

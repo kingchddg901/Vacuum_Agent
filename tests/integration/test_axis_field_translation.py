@@ -24,6 +24,12 @@ Coverage targets
         being stripped by `_finalize_room_update` as an undeclared field.
 [AXT-4] READ: the room switch exposes the stored brand field under the canonical name.
 [AXT-5] READ on a canonical-word brand is unchanged.
+[AXT-6] THE SAME HOP, for the appearance field — and it was broken on a live box.
+[AXT-7] A room that never set one surfaces "", not an absent key.
+[AXT-8] THE SAME HOP AGAIN, for the per-room map-texture angle.
+[AXT-9] A room that never set one surfaces 0.0, not an absent key.
+[AXT-10] THE SAME HOP A FOURTH TIME, and this one shipped broken.
+[AXT-11] A room that was never placed surfaces `{}`, not an absent key.
 """
 
 from __future__ import annotations

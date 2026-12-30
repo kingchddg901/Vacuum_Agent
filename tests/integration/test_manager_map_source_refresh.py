@@ -34,12 +34,15 @@ Coverage targets
 [GLM-2]  get_live_mapdata_obj: backend=memory -> first found MapData object.
 [GLM-3]  get_live_mapdata_obj: backend=storage+memory -> object from candidates.
 [GLM-4]  get_live_mapdata_obj: an introspector raising -> None (caller refuses).
+[GLM-5]  The Dreame arm: the decoded MapData reached via the vacuum entity.
+[GLM-6]  The memory arm walks several roots, and the early ones can be empty.
 [RND-1]  render_data: no map_render block -> not_configured.
 [RND-2]  render_data: unknown format / non-storage backend -> unknown_format.
 [RND-3]  render_data: memory-primary present -> render data from the in-memory map.
 [RND-4]  render_data: memory absent -> .storage fallback.
 [RND-5]  render_data: storage, no device path -> no_device.
 [RND-6]  render_data: roborock map_render format -> the raw-map render bridge + room names.
+[RND-7]  The third brand's path to the SAME shared frontend decode.
 [RIP-1]  _read_inmem_pose: locates candidates + returns the parsed live pose.
 [LPG-1]  _load_live_pose_geom: full read -> map_data extracted + cached by mtime.
 [LPG-2]  _load_live_pose_geom: unchanged mtime -> cached map_data reused, no re-read.
@@ -56,6 +59,18 @@ Coverage targets
          display statics (rooms) survive.
 [MSD-4b] RP-026/LC-3: an unchanged mtime is NOT a cache hit for a DIFFERENT map_id.
 [MSD-4c] RP-027/RF-10: an unchanged-mtime cache hit re-applies the live pose fresh each read.
+[LMI-1]  THE RED INPUT.
+[LMI-2]  THE NO-REGRESSION PIN, and the reason this change is additive.
+[LMI-3]  The pure-legacy install: no per-map dict at all.
+[LMI-4]  An entry whose camera has been deleted or renamed must not pin a dead id — it
+         falls through to the per-vacuum value, the same existence bar the override has
+         always been held to.
+[MDD-1]  Roborock's memory backend carries no per-pixel room mask.
+[MDD-2]  Memory-PRIMARY with an off-loop .storage fallback, in that order.
+[MDD-3]  "Never raises" -- and each failure answers None, not a partial dict.
+[MSC-1]  The mtime cache's input, and the whole cache turns on it.
+[RRN-1]  "Best-effort: {} on any missing piece; never raises."
+[RRN-2]  The catch-all, which is the promise "never raises" rests on.
 """
 
 from __future__ import annotations

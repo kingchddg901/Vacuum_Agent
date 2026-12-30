@@ -22,6 +22,8 @@ Coverage targets
 [SE-8]  EufyVacuumThemeStateSensor.extra_state_attributes includes library_count.
 [SE-9]  SN-10b: a stored library entry with name=None renders 'none', not the
         literal string 'None'.
+[SE-15] The card must be able to tell "follow VA theme, nothing set" from "absent".
+[SE-16] The payload is excluded from history, and that is the point of the design.
 """
 
 from __future__ import annotations

@@ -17,6 +17,9 @@ Coverage targets
 [SR-8]  the cached source flows through discover_rooms_for_vacuum (int + slug).
 [SR-9]  an unavailable vacuum entity -> refresh skips the service cleanly (no
         "did not match any entities" throw); cache untouched.
+[SR-13] ServiceNotSupported -> its own reason, never `service_call_failed`.
+[SR-14] the negative control: SR-13 must not swallow genuine faults.
+[SR-15] the outcome must OUTLIVE the call, or diagnostics is back to guessing.
 [SR-16] select_segments_for_map refuses a non-dict source instead of raising.
 [SR-17] invalidate drops ONE vacuum's entry or ALL of them (SRC-5) -- the whole
         if/else was unreached, so a reloaded entry's stale cache was untested.

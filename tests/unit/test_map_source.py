@@ -22,6 +22,7 @@ parsed-map path, and the presence gate.
 [MS-18] eufy_version_of: content version = 12-char sha1 of the raster; stable per map, changes on re-map; no raster -> "".
 [MS-19] vacuum_to_normalized: vacuum-frame point -> main grid ((v-origin)/res) then rendered normalization; non-numeric/bool/no-dims -> None.
 [MS-20] hazards_from_mapdata: device hazard layers -> normalized overlays (walls/no_go/no_mop); degenerate/scalar-drift degrade, never raise.
+[MS-21] the rid gate, pinned because other code's DEAD verdicts rest on it.
 [MS-22] normalize_rendered: rejection is OPT-IN -- the same off-grid pixel clamps to the
         wall by default and comes back None for the callers that ask (doc 12 §3).
 [MS-23] the companion half: a map whose required geometry is missing, whose raster will

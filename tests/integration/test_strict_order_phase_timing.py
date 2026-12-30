@@ -40,6 +40,14 @@ split evenly with an exact-sum-preserving distribution, allocated=True, allocati
           raw, which is why its sibling _vals() still needs one.
 [SOPT-22] a live-resolution REFUSAL records the phase's own rooms in skipped_rooms.
 [SOPT-23] a re-refusal of the same phase appends no duplicate skipped_rooms entry.
+[SOPT-24] The except arm, which the sentinel list hides.
+[SOPT-25] A clock skew must never hand the parent a NEGATIVE hold.
+[SOPT-26] Three readers walk the same stored list, and all three must survive it.
+[SOPT-27] `current_phase_index` can outrun `phases`, and indexing it would raise.
+[SOPT-28] The area fallback has a failure of its own, and it must stay silent-safe.
+[SOPT-29] Saved zone areas come from a backfill that may not have reached one.
+[SOPT-30] `_vals` keeps its handler BECAUSE it is also called with "battery".
+[SOPT-31] No baseline, no segmentation -- and the caller then APPORTIONS.
 """
 
 from __future__ import annotations
