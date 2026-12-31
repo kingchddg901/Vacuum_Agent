@@ -101,6 +101,13 @@ export const runProfileStyles = `
     color: var(--evcc-text-secondary);
   }
 
+  /* The label was themed; the checkbox inside it never was, so the tick drew UA
+     blue against a themed row. accent-color is the only hook a native tick has. */
+  .evcc-run-profiles-toggle input {
+    accent-color: var(--evcc-accent, #4c9aff);
+    cursor: pointer;
+  }
+
   /* ISSUE #50 — consequence text under the strict-order checkbox. Shown only when
      ticked, because the cost it names (a dock trip between rooms) is exactly what
      surprised a reporter who had it on without being told. */

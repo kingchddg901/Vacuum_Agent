@@ -70,12 +70,32 @@ test("every semantic-color token is represented by a gallery entry", async ({ pa
 
 test("the AnimalSVG stub lists exactly the animals that ship", async ({ page }) => {
   // src/renderers/rooms.js reads window.AnimalSVG directly at render time, so the
-  // harness stubs it. The stub is a HAND-KEPT MIRROR of a shipped list, which is the
-  // shape that always drifts: it listed five while seven shipped, so every harness
-  // render of the mascot picker under-represented the product and nothing said so.
+  // harness stubs it.
+  //
+  // ⚠ WHAT THIS TEST CATCHES CHANGED WHEN THE STUB STOPPED BEING HAND-KEPT, and the
+  // difference is measured rather than reasoned. The stub was a literal list and this
+  // gate existed to catch it drifting -- which it did three times (five while seven
+  // shipped; `46378b0d` adding the second fox; `targ` #91 reddening master on merge).
+  // The third one made it structural: the animal submission workflow writes the module
+  // and opens the PR itself, so a mirror only a human can update meant EVERY community
+  // animal landed red through no fault of the contributor. harness/build.mjs now reads
+  // the directory and injects the list through esbuild `define`.
+  //
+  // So the drift this test was written for CANNOT HAPPEN ANY MORE, and saying that
+  // plainly matters more than the green does. It is NOT an identity, though -- the two
+  // sides are independent reads (build-time vs spec-time), and two real failures remain,
+  // both ablated 2026-12-31:
+  //   * a STALE harness bundle -- drop a new module into animals/ and run without
+  //     rebuilding: RED, naming the missing id. Rebuild: green. This is the live one,
+  //     because a spec run against yesterday's bundle measures yesterday's product.
+  //   * a derivation or filter bug in build.mjs (wrong extension, wrong directory,
+  //     missing .sort()), which the spec's own independent read disagrees with.
+  // The `stubbed.length > 0` assertion below covers the third case: esbuild not
+  // substituting the identifier at all, which the stub answers with [].
   //
   // Compared against what SHIPS rather than a second hardcoded list here — a gate
-  // that mirrors the mirror would drift in exactly the same way.
+  // that mirrors the mirror would drift in exactly the same way. build.mjs derives
+  // from the same DIRECTORY for the same reason.
   //
   // Read from the animals/ DIRECTORY, not animals/index.json. The directory is the
   // source of truth the startup scan itself reads; the index is its mirror.
