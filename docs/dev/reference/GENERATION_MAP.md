@@ -18,7 +18,7 @@ this map is complete by construction. **Do not hand-edit** — edit the registry
 | output(s) | gate | generated&nbsp;by | edit instead (sources) | downstream |
 |---|---|---|---|---|
 | `docs/dev/reference/ADAPTER-CONFIG.generated.md`, `docs/dev/reference/CAPABILITY-FLAGS.generated.md` | gated | `adapter-config` (python scripts/gen_adapter_config_docs.py) | `custom_components/eufy_vacuum/adapters/config_schema.py` · `custom_components/eufy_vacuum/adapters/registry.py` · `custom_components/eufy_vacuum/core/capabilities.py` · `custom_components/eufy_vacuum/adapters/eufy/adapter.py` · `custom_components/eufy_vacuum/adapters/roborock/adapter.py` · `custom_components/eufy_vacuum/adapters/dreame/adapter.py` · `custom_components/eufy_vacuum/core/manager.py` · `custom_components/eufy_vacuum/diagnostics.py` · `custom_components/eufy_vacuum/mapping/mapping_services.py` | — |
-| `custom_components/eufy_vacuum/frontend/animal-svg/animals/*.js` (7) | map-only | `animal-modules` (node scripts/build-animal.mjs <descriptor.json> --first-party) | `custom_components/eufy_vacuum/frontend/animal-svg/src/` | — |
+| `custom_components/eufy_vacuum/frontend/animal-svg/animals/*.js` (8) | map-only | `animal-modules` (node scripts/build-animal.mjs <descriptor.json> --first-party) | `custom_components/eufy_vacuum/frontend/animal-svg/src/` | — |
 | `docs/dev/reference/BN-CATALOG.generated.md` | gated | `bn-catalog` (python scripts/gen_bn_catalog.py) | `custom_components/` · `src/` · `scripts/` · `harness/` · `docs/` | — |
 | `src/i18n/guide-keys.js` | map-only | `dreame-guide-keys` (python scripts/sync-dreame-guide-keys.py) | `authoring/guide-keys/` | — |
 | `docs/dev/reference/EVENTS.md` | gated | `events` (python scripts/gen_event_docs.py) | `custom_components/eufy_vacuum/` | — |
@@ -40,7 +40,7 @@ this map is complete by construction. **Do not hand-edit** — edit the registry
 - **`custom_components/eufy_vacuum/core/capabilities.py`** → regenerates `docs/dev/reference/ADAPTER-CONFIG.generated.md`, `docs/dev/reference/CAPABILITY-FLAGS.generated.md` · run `python scripts/gen_adapter_config_docs.py`
 - **`custom_components/eufy_vacuum/core/manager.py`** → regenerates `docs/dev/reference/ADAPTER-CONFIG.generated.md`, `docs/dev/reference/CAPABILITY-FLAGS.generated.md` · run `python scripts/gen_adapter_config_docs.py`
 - **`custom_components/eufy_vacuum/diagnostics.py`** → regenerates `docs/dev/reference/ADAPTER-CONFIG.generated.md`, `docs/dev/reference/CAPABILITY-FLAGS.generated.md` · run `python scripts/gen_adapter_config_docs.py`
-- **`custom_components/eufy_vacuum/frontend/animal-svg/src/`** → regenerates `custom_components/eufy_vacuum/frontend/animal-svg/animals/*.js` (7) · run `node scripts/build-animal.mjs <descriptor.json> --first-party`
+- **`custom_components/eufy_vacuum/frontend/animal-svg/src/`** → regenerates `custom_components/eufy_vacuum/frontend/animal-svg/animals/*.js` (8) · run `node scripts/build-animal.mjs <descriptor.json> --first-party`
 - **`custom_components/eufy_vacuum/mapping/mapping_services.py`** → regenerates `docs/dev/reference/ADAPTER-CONFIG.generated.md`, `docs/dev/reference/CAPABILITY-FLAGS.generated.md` · run `python scripts/gen_adapter_config_docs.py`
 - **`docs/`** → regenerates `docs/dev/reference/BN-CATALOG.generated.md` · run `python scripts/gen_bn_catalog.py`
 - **`harness/`** → regenerates `docs/dev/reference/BN-CATALOG.generated.md` · run `python scripts/gen_bn_catalog.py`
@@ -63,7 +63,7 @@ _the adapter config contract, witnessed by all three shipped adapters_
 ### `animal-modules`  ·  map-only
 _per-animal codegen from a sanitised descriptor; own gate is check-animal-pr_
 - **EDIT HERE:** `custom_components/eufy_vacuum/frontend/animal-svg/src/`
-- **DO NOT EDIT:** `custom_components/eufy_vacuum/frontend/animal-svg/animals/*.js` (7)
+- **DO NOT EDIT:** `custom_components/eufy_vacuum/frontend/animal-svg/animals/*.js` (8)
 - **REGEN:** `node scripts/build-animal.mjs <descriptor.json> --first-party`
 
 ### `bn-catalog`
