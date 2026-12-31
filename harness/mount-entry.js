@@ -79,23 +79,27 @@ import "../src/cards/profile-card.js";
 
 if (typeof window !== "undefined" && !window.AnimalSVG) {
   window.AnimalSVG = {
-    // MUST match the custom_components/eufy_vacuum/frontend/animal-svg/animals/
-    // DIRECTORY (not its index.json — the index is a second mirror, and a gate that
-    // compared one mirror to the other would pass while both drifted).
-    // It did not match: the stub listed five while seven shipped, so every harness shot
-    // of the mascot picker silently under-represented the product — `fox` and
-    // `mittens` were invisible to any render the harness produced. A hand-kept mirror
-    // of a shipped list drifts the moment the list grows, so gallery-completeness.spec.mjs
-    // now fails when these disagree rather than leaving it to be noticed.
+    // DERIVED AT BUILD TIME from the custom_components/eufy_vacuum/frontend/
+    // animal-svg/animals/ DIRECTORY -- see the block above `animalIds` in
+    // harness/build.mjs, which reads it and injects it through esbuild `define`,
+    // the same way __ASSET_VER__ arrives.
     //
-    // AND IT DRIFTED AGAIN, in exactly the shape this note warns about: 46378b0d added
-    // `red-fox-natural` (the second fox) and left the stub at seven. The gate did its
-    // job — but it only ran now, because card-visual.yml's path filter does not
-    // include custom_components/**, so an animals-only commit never triggers the one
-    // workflow that checks this. The red came from an unrelated harness/ change.
-    list: () => [
-      "cat", "dog", "fox", "mittens", "parrot", "raccoon", "red-fox-natural", "snake",
-    ],
+    // THIS USED TO BE A HAND-KEPT LITERAL AND IT DRIFTED THREE TIMES. It listed
+    // five while seven shipped, so every harness shot of the mascot picker silently
+    // under-represented the product (`fox` and `mittens` were invisible to any render
+    // the harness produced). `46378b0d` then added `red-fox-natural` and left it at
+    // seven. Then `targ` (#91) merged and reddened master, which is what finally made
+    // the point structural: the animal submission workflow writes a module into that
+    // directory and opens the PR itself, so a mirror only a human can update means
+    // EVERY community animal lands red through no fault of the contributor.
+    //
+    // The gate that caught all three (gallery-completeness.spec.mjs) STAYS, and its
+    // own note records what it can and cannot still see now that this is derived.
+    //
+    // The `typeof` guard is for a direct import outside the bundle, where esbuild has
+    // not substituted the identifier: it yields [], which the gate's own
+    // "the stub returned nothing" assertion rejects rather than passing quietly.
+    list: () => (typeof __ANIMAL_IDS__ === "undefined" ? [] : __ANIMAL_IDS__),
     has: () => true,
     get: (name) => ({
       id: name,

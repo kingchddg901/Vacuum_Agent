@@ -1131,6 +1131,14 @@ export const themeStyles = `
     gap: 6px;
   }
 
+  /* The editor's own sliders paint a custom track + thumb and already read
+     --evcc-accent, so they were never part of this gap. This checkbox has no
+     custom parts: a native tick reads accent-color and nothing else. */
+  .token-shadow-field--inset input {
+    accent-color: var(--evcc-accent, #3b82f6);
+    cursor: pointer;
+  }
+
   .token-shadow-btn,
   .token-shadow-add {
     cursor: pointer;

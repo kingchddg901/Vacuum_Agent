@@ -190,6 +190,11 @@ export const mapStyles = `
     flex:         1 1 auto;
     min-width:    0;
     touch-action: none;   /* drag the trim on touch without scrolling the page */
+    /* NATIVE CONTROL, SO accent-color IS THE WHOLE THEME HOOK. A range paints its
+       track and thumb, and a checkbox its tick, from accent-color; with none
+       declared the UA picks its own blue and the control ignores the card in every
+       theme. Not a regression and not theme-specific -- it had never been themed. */
+    accent-color: var(--evcc-accent, #3b82f6);
   }
 
   /* Live-map rotation wrapper: turns the whole content layer (backdrop image +
@@ -1096,7 +1101,12 @@ export const mapStyles = `
     color:       var(--evcc-map-tooltip-text, #fff);
     cursor:      pointer;
   }
-  .evcc-map-layers-row input { cursor: pointer; margin: 0; }
+  .evcc-map-layers-row input {
+    cursor:       pointer;
+    margin:       0;
+    /* Same gap as the fine-trim range above: the overlay ticks were UA blue. */
+    accent-color: var(--evcc-accent, #3b82f6);
+  }
 
   /* =========================================================
      MAP TOOLTIP

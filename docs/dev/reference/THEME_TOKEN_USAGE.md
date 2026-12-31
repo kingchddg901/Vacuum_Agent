@@ -8,7 +8,7 @@
 
 For each catalog token (`--evcc-*`): its **default** declaration, every real **consumer** `var()` (CSS property + file:line), and JS `setProperty` apply sites. Multiline-aware (handles `var(` wrapped across lines); scans `src/`, the `animal-svg/` module, and the Python preloaded themes. The self-referential seed (`--evcc-x: var(--evcc-x, fallback)`) is the default, not a use.
 
-- Catalog **460** · consumer `var()` uses **2625**
+- Catalog **460** · consumer `var()` uses **2630**
 - **312** with a STATIC consumer · **148** consumed DYNAMICALLY (constructed names, below) · **0** with no consumer at all
 - `var()` → non-catalog tokens **13** · dynamic `var(--evcc-…${…})` sites **3**
 
@@ -16,7 +16,7 @@ For each catalog token (`--evcc-*`): its **default** declaration, every real **c
 > - **98** `animal` — `src/theme-tokens/animals.js` builds `--evcc-animal-${animal}-${suffix}`; consumed in `animal-svg/`
 > - **38** `floor-material` — `src/renderers/floor-texture-surface.js` and `src/bindings/map.js` build `--evcc-floor-${type}-…` from the material key
 > - **12** `room-fill` — `src/cards/map-room-color.js` — `roomFillTokenName(i)` builds `--evcc-room-fill-N`, 1-based and wrapping at 12 (contract pinned by MRC-1..MRC-7)
-- **Token CSS coverage 98.8%** — 1458/1476 color declarations resolve through a token (18 deliberate `theme-lint-ignore`, **0 stray**); **100.0%** of colors that should be themed. Scope: `src/styles/*` (minus token defs) + the standalone cards; guarded by `scripts/check-styles.mjs`.
+- **Token CSS coverage 98.8%** — 1463/1481 color declarations resolve through a token (18 deliberate `theme-lint-ignore`, **0 stray**); **100.0%** of colors that should be themed. Scope: `src/styles/*` (minus token defs) + the standalone cards; guarded by `scripts/check-styles.mjs`.
 
 ---
 
@@ -40,11 +40,11 @@ For each catalog token (`--evcc-*`): its **default** declaration, every real **c
 - src/styles/learning.js (color)
 - src/styles/maintenance.js
 - src/styles/maintenance.js (color)
+- src/styles/map.js (accent-color)
 - src/styles/map.js (background)
 - src/styles/map.js (border-color)
 - src/styles/map.js
 - src/styles/map.js (color)
-- src/styles/map.js (accent-color)
 - src/styles/metrics.js (border-color)
 - src/styles/mobile.js (color)
 - src/styles/mobile.js
@@ -52,6 +52,7 @@ For each catalog token (`--evcc-*`): its **default** declaration, every real **c
 - src/styles/modal-host.js (--evcc-modal-accent-text)
 - src/styles/modal-host.js
 - src/styles/modal-host.js (border-color)
+- src/styles/modal-host.js (accent-color)
 - src/styles/modal-host.js (background)
 - src/styles/modals.js
 - src/styles/order.js
@@ -60,6 +61,7 @@ For each catalog token (`--evcc-*`): its **default** declaration, every real **c
 - src/styles/room-rules.js (border-color)
 - src/styles/rooms.js
 - src/styles/rooms.js (--evcc-chip-text)
+- src/styles/run-profiles.js (accent-color)
 - src/styles/run-profiles.js
 - src/styles/saved-zones.js
 - src/styles/saved-zones.js (background)
@@ -77,6 +79,7 @@ For each catalog token (`--evcc-*`): its **default** declaration, every real **c
 - src/styles/theme.js (color)
 - src/styles/theme.js (border-color)
 - src/styles/theme.js (background)
+- src/styles/theme.js (accent-color)
 - src/styles/toast-host.js
 
 **`--evcc-accent-soft`** — Accent Soft · default `rgba(0,229,255,0.16)` src/styles/foundation.js
