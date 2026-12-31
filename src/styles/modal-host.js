@@ -471,6 +471,11 @@ export const MODAL_HOST_STYLES = `
   .evcc-range-slider {
     flex:          1 1 auto;
     min-width:     0;
+    /* NATIVE CONTROL, SO accent-color IS THE WHOLE THEME HOOK. A range paints its
+       track and thumb, and a checkbox its tick, from accent-color; with none
+       declared the UA picks its own blue and the control ignores the card in every
+       theme. Not a regression and not theme-specific -- it had never been themed. */
+    accent-color:  var(--evcc-accent, #3b82f6);
   }
   .evcc-slider-value {
     flex:          0 0 auto;
