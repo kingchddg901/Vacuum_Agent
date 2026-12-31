@@ -549,7 +549,8 @@ class DispatchManager:
             return False
 
         held = self._run_global_restore.get(vacuum_entity_id)
-        if held is None:
+        _first_apply = held is None
+        if _first_apply:
             # FIRST apply of this job: record the owner's values. gate_eid is NOT
             # snapshotted — we did not flip it, so we must not put it back either.
             self._snapshot_global_settings(plan=plan, gate_eid=None)
@@ -562,9 +563,36 @@ class DispatchManager:
             for p in plan:
                 p["prior"] = (held.get(p["eid"]) or {}).get("prior")
 
-        await self._apply_global_settings(
-            vacuum_entity_id=vacuum_entity_id, plan=plan, label=label,
-        )
+        try:
+            await self._apply_global_settings(
+                vacuum_entity_id=vacuum_entity_id, plan=plan, label=label,
+            )
+        except Exception:
+            # [RGS-20] THE FIRST APPLY HAS NO ARMED RESTORE BEHIND IT.
+            #
+            # `_apply_global_settings` writes EVERY axis before it reads ANY of them back,
+            # so a partial take — suction accepted, water refused — raises with the
+            # accepted axes already sitting on the device. The refusal then aborts the
+            # START, so `_arm_job_finished_restore` (which the caller runs only once the
+            # job is running) never armed, EVENT_JOB_FINISHED never fired, and the owner's
+            # priors sat recorded in `_run_global_restore` with nobody to put them back:
+            # the device kept the job's water after a run that never happened — the #51
+            # harm arriving through the one door this path left open.
+            #
+            # The zone sibling has always restored-then-raised here
+            # (`_dispatch_zone_with_global_precall`). This is that same guard on the room
+            # path, which was the shorter copy.
+            #
+            # A LATER PHASE MUST NOT RESTORE HERE. By then the job IS running and the
+            # job-finished restore IS armed, so every exit already puts the priors back at
+            # JOB end. Restoring per phase is exactly the thrash
+            # `_restore_run_global_settings` is job-scoped to avoid, and it would hand
+            # phase N+1 the owner's values instead of its own.
+            if _first_apply:
+                await self._restore_run_global_settings(
+                    vacuum_entity_id=vacuum_entity_id, label=label,
+                )
+            raise
         return True
 
     def _arm_job_finished_restore(self, *, vacuum_entity_id: str) -> None:

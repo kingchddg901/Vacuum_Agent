@@ -8,6 +8,62 @@ Releases before 0.9.10 are recorded as
 [GitHub tags/releases](https://github.com/kingchddg901/Vacuum_Agent/releases)
 only.
 
+## [2.8.0] - 2026-12-31
+
+**The settings a run will actually use, where you can see them.** On a vacuum whose per-room settings are a *mode* rather than a layer — Dreame — turning customised cleaning off meant the room settings on the card were ignored by the robot and the run took whatever the vendor app last left. Now a room run carries its own settings, a sequenced run can change them per stage, and Vacuum Agent puts the device back the way it found it when the run ends. Plus "Vacuum, then mop" in two places, and a map view that downloads about half of what it used to.
+
+> **Restart Home Assistant after updating.** This release changes both the Python side and the card. The room-card bundle's URL is minted at integration setup, so a hard refresh cannot pick up a new one — a restart can, and updating through the Marketplace or HACS restarts anyway.
+
+Thanks to [@sebastianries](https://github.com/sebastianries), who asked for "vacuum then mop" in [#84](https://github.com/kingchddg901/Vacuum_Agent/issues/84), and to [@quickdry](https://github.com/quickdry), who asked on that same thread for the native mode on a robot that already carries one. Those are two different asks and they needed two different answers; both are below. And to [@githubkirk001](https://github.com/githubkirk001), whose [#85](https://github.com/kingchddg901/Vacuum_Agent/issues/85) is **not** fixed here — it cleared on a reinstall and the cause is still unknown — but who could not tell us which failure he had hit, and now can.
+
+### Added
+
+- **"This run's settings" — a Custom panel for the whole run.** When a vacuum's per-room and global settings are mutually exclusive modes, and the robot is in the mode that ignores its saved per-room settings, the card now offers the settings the run itself will use: suction, water, clean mode, passes, whatever that brand declares. Previously the per-room values on screen were silently inert in that mode and nothing said so. Every axis opens on the robot's current value rather than a guessed default, so what the panel shows is what it will send. The panel appears only in that mode, because that is the only mode in which it is the surface that decides the run.
+
+- **The settings are read back before the robot moves.** Vacuum Agent writes them, reads them back, and **refuses the run rather than cleaning with settings that did not take**. A value the device quietly declined is a wrong clean, not a warning.
+
+- **Whatever was there before is put back when the run ends** — including when the run is cancelled, when a paused run times out, and when the remaining rooms become unreachable. All three exits are covered, not just the happy one — and so is the fourth, a run refused before it starts, which had been leaving the settings the device did accept sitting on the robot.
+
+- **A sequenced run can change settings per stage.** `global_settings` is the base for every stage and a stage overrides it key by key, so only the values that differ need naming. The card shows one override block per stage it can configure. A queue can vacuum the house on turbo and then mop it on quiet, as one job.
+
+- **One value is not yours to set: a stage no room asked to mop runs dry.** Its water drops to the lowest rung and its mode to the dry one even when the override says otherwise — a device-global water setting cannot be switched off room by room, so a wet value on a vacuum-only stage would wet every room in it. Under-mopping is accepted over wet-mopping, which is the same call the integration already makes for a mixed batch.
+
+- **"Vacuum, then mop" on the Dreame zone panel.** The robot has a fourth cleaning mode — it vacuums everything, then mops it, sequencing itself — and until now Vacuum Agent could not ask for it, because the zone panel offered only the three modes a *room* can carry. It is a whole-run mode by construction on every model, so it is offered as one rather than squeezed into the per-room list.
+
+- **One-click "Add vacuum, then mop" when building a run profile.** On any vacuum that declares both a vacuum and a mop mode, the same result is composed from two legs across the enabled rooms — a vacuum pass, then a mop pass — each seeding every room's current settings and replacing only the clean mode. A carpet room's mop leg is downgraded to vacuum at dispatch, so over carpet you get two vacuum passes rather than a mop across your rugs; the hint under the chip says so. The two words come from whatever that brand calls them, so the chip reads correctly on a robot that spells them differently.
+
+- **Both settings parameters are available to YAML too**, on `start_selected_rooms` and `start_run_profile`, as `global_settings` and `global_settings_by_phase`. The card is the surface for everyone who does not write YAML; the service is for everyone who does.
+
+- **Two new animals — Red Fox (Natural) and Targ — and four new gallery themes: Qo'noS, Cardassia Prime, Ferenginar and Bajor.** These are ours rather than outside contributions, but they went in through the public submission forms instead of by hand, which is how that path got exercised end to end — Red Fox is the first animal ever to arrive that way. The animals ship with the card; the themes sit in the gallery for you to import.
+
+### Changed
+
+- **The note under a global passes field was wrong on most Roborocks.** It said passes are controlled in the robot's own app — measured, but measured on one model that genuinely cannot do per-segment repeat, then stated as if it were true of the brand. An S7, an S8 and a Q Revo all carry it. It now describes the command Vacuum Agent actually sends, which is true of every model: passes apply to the whole run, and the highest value set on any room in the run is used for all of them. Retranslated across all 18 languages.
+
+### Fixed
+
+- **"No maps found" said the wrong thing when a map selector was refused.** A vacuum whose selected map matches none of the ids it can enumerate was told to complete a mapping run and to add a map-selector entity — and both halves are wrong for someone who already has a mapped floor and already has the selector. That cause now has its own message, naming the value that was refused. This is the diagnostic half of [#85](https://github.com/kingchddg901/Vacuum_Agent/issues/85); the reported cause remains unexplained.
+
+- **Saving over a run profile could flatten it into a single stage.** The overwrite rebuilt the profile from the live queue, which is one flat list with a single slot per room — so a sequence that list cannot spell was destroyed by the round trip. That is exactly the vacuum-then-mop shape, where a room appears in two groups, and the case of two back-to-back groups. Those are now kept, and the save tells you it kept them; every other profile is re-snapshotted as before, which loses nothing.
+
+- **Clean-mode names containing an ampersand were read as a different mode in the room editor.** "Vacuum & Mop" and "Vacuum Mop" are the same mode everywhere else in the integration; the room editor disagreed on four of the eleven spellings the adapters actually ship — including the one both adapters declare.
+
+- **Ten layout overflows in OpenDyslexic**, in the saved-zones header, the incomplete-run banner and every chip in the card. Six of them trace to one caret glyph whose ink is drawn well inside its box but whose line box is not, so rotating it turned a vertical overflow into a horizontal one. The gate that was meant to catch these was measuring before the font had loaded, and had been reporting green for that reason.
+
+- **The community animal pipeline could not actually admit an animal.** Two completeness checks between them rejected every new submission — minting a translation key failed one, not minting it failed the other.
+
+- **Five form controls ignored your theme entirely.** The Map Configuration tab's "Fine trim ±15°" slider drew in the browser's own blue on every theme — and so did the map's overlay tickboxes, the room editor's sliders, the two run-profile toggles and the theme editor's shadow *inset* tick. A native slider or tickbox takes its colour from one property that none of them set, so they were not mis-themed so much as outside the theme. They all read the card's accent now. Found by eye while authoring a gallery theme, so there is also a new gate that reads the colour off the rendered card — the style checker cannot see a control that has no rule at all. It covers the controls the test harness can render; the rest were checked by hand.
+
+### Internal
+
+- A Dreame room's clean-mode list is pinned at the three modes the device accepts per room, on all three surfaces that carry it, so a fourth cannot be added to one of them and go unnoticed. The whole-run list is a separate four.
+- **The map view downloads 611 KB instead of 1,165 KB** — 47% smaller. The card's renderers, state, bindings and actions each arrived as one barrel, so the map host pulled in almost the whole card to reach the 18 modules it can actually use. It now imports its own trimmed barrels, and a CI gate proves that set is closed — every call into it resolves — so the next module added to a barrel cannot quietly put the weight back.
+- A gate for the coverage-target legends in the test files. The check existed but was run by hand, so 325 labelled ids had drifted out of their legends unnoticed; CI runs it now.
+- A gate for the case counts in `docs/testing/`, after 21 of them had drifted.
+- The visual harness now also runs on an animals-only change. Without that path filter a community animal never reached the gate meant to check it.
+- Submitting an animal used to land red through no fault of the contributor. Two places kept their own copy of the animal list — the render harness's stub and a generated docs page carrying a count. The first now derives from the directory at build time, and the submission workflow regenerates the second in the same commit, as it already did for the served roster. The stub's copy had gone stale repeatedly before this, each time silently.
+- A `CONTRIBUTING.md`, because the gates a contributor has to pass were documented in a file written for the maintainer.
+
 ## [2.7.1] - 2026-11-16
 
 **The cards you add to a dashboard are now yours to style.** A **Dashboard Cards** group in

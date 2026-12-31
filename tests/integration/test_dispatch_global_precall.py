@@ -116,6 +116,12 @@ PER-PHASE (the request outlives the call that carried it):
 [RGS-15] an event for ANOTHER vacuum does not restore this one.
 [RGS-16] the request dies with the job: a second job does not inherit the first's
         settings, and re-arming does not leak a listener.
+[RGS-20] A REFUSED FIRST APPLY PUTS BACK WHAT DID TAKE. The apply writes every axis
+        before reading any back, so a partial take raises with the accepted axes on the
+        device -- and the refusal aborts the START, so the job-finished restore never
+        arms. The accepted axis must be back on the owner's value, and nothing may be
+        left owed. A LATER phase must NOT restore here: the job is running, its restore
+        IS armed, and per-phase restoring is the thrash the job-scoped design avoids.
 """
 
 from __future__ import annotations
@@ -1221,6 +1227,100 @@ async def test_rgs5_readback_mismatch_raises(hass, manager):
         await manager._apply_run_global_settings(
             vacuum_entity_id=_DVAC, settings={"suction": "turbo"},
         )
+
+
+async def test_rgs20_a_refused_first_apply_puts_back_what_did_take(hass, manager):
+    """[RGS-20] THE ROOM PATH'S MISSING HALF OF THE ZONE PATH'S GUARD.
+
+    `_apply_global_settings` writes EVERY axis before it reads ANY of them back, so a
+    PARTIAL take is the realistic refusal: the device accepts the suction and silently
+    declines the water. `async_call` does not raise for the decline, so the read-back is
+    what catches it -- and by then the suction is already on the device.
+
+    The refusal aborts the START, so `_arm_job_finished_restore` never armed and
+    EVENT_JOB_FINISHED never fires. Without the restore here, the owner's robot keeps the
+    job's suction after a run that never happened, with their priors recorded and nobody
+    to put them back -- indistinguishable from a correct refusal unless you read the
+    device. The zone sibling has always restored-then-raised; this is the room copy.
+
+    BITE: revert the `except` in `_apply_run_global_settings` and the suction stays
+    `turbo` while the run is refused.
+    """
+    _register_global_settings(hass)
+    _global_entities(hass, gate="off", suction="standard", wetness="16")
+
+    calls: list[tuple[str, dict]] = []
+
+    async def _select_option(call):
+        calls.append(("select_option", dict(call.data)))
+        hass.states.async_set(call.data["entity_id"], call.data["option"])
+
+    async def _set_value(call):
+        # THE DEVICE DECLINES THE WATER AND SAYS NOTHING -- the state never moves, and
+        # `async_call` does not raise. This is the shape the read-back exists to catch.
+        calls.append(("set_value", dict(call.data)))
+
+    hass.services.async_register("select", "select_option", _select_option)
+    hass.services.async_register("number", "set_value", _set_value)
+
+    with pytest.raises(ValueError, match="did not take"):
+        await manager._apply_run_global_settings(
+            vacuum_entity_id=_DVAC, settings={"suction": "turbo", "water": "wet"},
+        )
+    await hass.async_block_till_done()
+
+    assert hass.states.get("select.robin_suction_level").state == "standard", (
+        "the axis the device ACCEPTED was left on the job's value after a refused "
+        "start -- the run never ran and the owner's robot kept its settings"
+    )
+    assert manager.dispatch._run_global_restore.get(_DVAC) is None, (
+        "priors still recorded with no armed restore to consume them"
+    )
+
+
+async def test_rgs20_a_later_phase_refusal_leaves_the_job_restore_to_do_it(hass, manager):
+    """[RGS-20] THE OTHER HALF, AND THE REASON THE GUARD IS CONDITIONAL.
+
+    Once the job is running its restore IS armed, so a later phase's refusal must leave
+    the priors alone and let JOB end put them back. Restoring per phase would hand phase
+    N+1 the owner's values instead of its own -- the thrash
+    `_restore_run_global_settings` is job-scoped to avoid.
+
+    BITE: drop the `if _first_apply:` and the owner's `standard` comes back mid-job,
+    with nothing left owed at the end.
+    """
+    _register_global_settings(hass)
+    _global_entities(hass, gate="off", suction="standard", wetness="16")
+    calls = _recording_services(hass)
+
+    # Phase 1 takes cleanly, so the job is running and a restore is owed.
+    assert await manager._apply_run_global_settings(
+        vacuum_entity_id=_DVAC, settings={"suction": "turbo"}, label="phase",
+    ) is True
+    await hass.async_block_till_done()
+    assert hass.states.get("select.robin_suction_level").state == "turbo"
+
+    # Phase 2: the device now declines the water.
+    async def _set_value(call):
+        calls.append(("set_value", dict(call.data)))
+
+    hass.services.async_register("number", "set_value", _set_value)
+
+    with pytest.raises(ValueError, match="did not take"):
+        await manager._apply_run_global_settings(
+            vacuum_entity_id=_DVAC, settings={"water": "wet"}, label="phase",
+        )
+    await hass.async_block_till_done()
+
+    assert manager.dispatch._run_global_restore.get(_DVAC) is not None, (
+        "a later phase restored mid-job -- phase N+1 would start from the owner's "
+        "values instead of its own, and job end would have nothing left to put back"
+    )
+
+    # JOB end is what puts it back, however the job dies.
+    await manager._restore_run_global_settings(vacuum_entity_id=_DVAC)
+    await hass.async_block_till_done()
+    assert hass.states.get("select.robin_suction_level").state == "standard"
 
 
 async def test_rgs6_the_snapshot_is_job_scoped_not_per_phase(hass, manager):
