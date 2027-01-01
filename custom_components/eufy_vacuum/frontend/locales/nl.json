@@ -1421,6 +1421,7 @@
     "strict_order_on_text": "Strikte volgorde AAN — kamers worden één voor één schoongemaakt in de getoonde volgorde (langzamer: een dockbezoek tussen kamers).",
     "global_settings_title": "Instellingen voor deze beurt",
     "global_settings_note": "De instellingen per kamer van je robot staan uit, dus deze gelden voor elke kamer in deze beurt.",
+    "global_settings_carpet_note": "{rooms} worden gestofzuigd in plaats van gedweild. Deze modus stelt één waterniveau in voor de hele ronde, dus tapijt kan binnen een dweil-etappe niet droog blijven.",
     "global_settings_phase_note": "Elke etappe kan afwijken — wat je niet wijzigt volgt de instellingen hierboven.",
     "global_settings_phase": "Etappe {n} — {label}",
     "trouble_note_title": "Deze kamer is in {pct}% van de recente runs gemist. Controleer op obstakels of kaartnauwkeurigheid.",

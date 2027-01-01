@@ -53,6 +53,24 @@ Coverage targets (high-priority: adapter-degraded gates, state-machine branches)
 [RPS-27] A map where someone wrote blocker rules but no room grants access to any other.
 [RPS-28] `_safe_int`, `_safe_float` and `_display_label` are copied into this module
          from `core/manager.py` -- the comment above them at :75 says so.
+
+The carpet leg in GLOBAL mode (`_split_carpet_into_its_own_leg`). With the per-room gate
+OFF the device ignores its saved per-room store, so the carpet downgrade
+`_protected_room_config` performs is never read and the only remaining guard -- the water
+floor in `resolve_run_global_settings` -- keys on "does ANY room in this phase mop", which
+one hardwood mop room satisfies for the whole phase.
+[RPS-29] a mixed phase splits: the mop phase keeps only the hard floors and the carpet
+         rooms become an APPENDED leg, so no existing stage index moves.
+[RPS-30] THE LOAD-BEARING ONE: the appended leg floors to the dry mode through the
+         EXISTING water floor, with no new marker -- and the phase it left stays wet.
+[RPS-31] a vacuum-only global mode does NOT split (an extra leg is an extra dock return
+         bought for nothing).
+[RPS-32] the gate ON does NOT split -- the per-room store owns the run there and the
+         downgrade is live, so there is nothing to protect against.
+[RPS-33] the PROJECTION passes no settings, so the card's stage outline is the unsplit
+         plan and no index it showed can move under it.
+[RPS-34] all-carpet and all-hard phases are left untouched: an all-carpet phase already
+         floors on its own, which is why the split is only ever needed for a MIXED one.
 """
 
 from __future__ import annotations
@@ -1038,3 +1056,231 @@ def test_rps28_the_three_pure_helpers_agree_with_their_core_manager_twins():
     assert planner._safe_float("abc", 1.5) == 1.5
     assert planner._display_label("_") is None
     assert planner._display_label("by_time") == "By Time"
+
+
+# ---------------------------------------------------------------------------
+# The carpet leg in GLOBAL mode -- RPS-29..34
+# ---------------------------------------------------------------------------
+
+def _global_mode_brand(gate="off", *, hass=None, honors_order=True):
+    """Register an atomic brand that declares Dreame's REAL global-settings block.
+
+    The declaration is imported rather than hand-written: the split reads
+    `gate_switch_suffix` and the dry rung out of it, and a hand-made spec would agree
+    with this test instead of with the brand the bug was measured on.
+    """
+    from custom_components.eufy_vacuum.adapters.dreame.vocabulary import GLOBAL_SETTINGS
+    from custom_components.eufy_vacuum.adapters.registry import register_adapter_config
+
+    register_adapter_config(_VAC, adapter_config(**{
+        "adapter_id": "dr", "source": "code",
+        "capabilities": {"honors_clean_order": honors_order},
+        "dispatch": {"template": "roborock_segment_clean",
+                     "global_settings": GLOBAL_SETTINGS},
+    }))
+    if hass is not None:
+        hass.states.async_set(f"switch.alfred_{GLOBAL_SETTINGS['gate_switch_suffix']}", gate)
+
+
+#: The TEST CATALOG's own mop spelling, not the real brands'. `brand_catalogs.py`
+#: declares its mop profiles as `clean_mode="vacuum_mop", water_level="SynthWet"`, and a
+#: room seeded with a literal "mop"/"wet" is normalised straight back to vacuum/SynthDry by
+#: profile resolution -- a fixture agreeing with the CALLER. That is exactly what happened:
+#: [RPS-30] first failed with BOTH legs reading vacuum, and the split looked broken when
+#: the rooms simply never mopped.
+#:
+#: And the FIELDS ALONE ARE NOT ENOUGH: the engine re-resolves each room's `profile_name`
+#: on its way into `resolved_rooms`, and it resolves against the manager's STORED profiles,
+#: not the catalog's builtins -- which this fixture has none of. Measured per hop: seeded
+#: and protected both read `vacuum_mop`/`SynthWet` correctly, and the engine then returned
+#: `clean_mode=vacuum, water_level=SynthDry, profile_name=None, floor_type=None` because
+#: the named profile resolved to nothing and every field fell back. `"custom"` is the
+#: marker that means "this room's OWN fields are the truth" -- the same value
+#: `_match_profile_from_fields` writes when a user edits a room -- so the fields survive.
+_MOP = {"profile_name": "custom",
+        "clean_mode": "vacuum_mop", "water_level": "SynthWet"}
+
+
+def _mixed_floor_rooms(mgr, map_id):
+    """Room 1 hardwood + mop, room 2 carpet + mop (protection downgrades 2 to vacuum)."""
+    return _seed(mgr, map_id, [
+        {"enabled": True, "order": 1, "floor_type": "hardwood", **_MOP},
+        {"enabled": True, "order": 2, "floor_type": "carpet_low_pile", **_MOP},
+    ])
+
+
+def _split(rp_, mgr, rooms, map_id, settings, strict=False):
+    protected = {k: mgr.protected_room_config(v, vacuum_entity_id=_VAC)
+                 for k, v in rooms.items()}
+    phases = rp_._build_dispatch_phases(
+        vacuum_entity_id=_VAC, map_id=map_id, managed_rooms=protected,
+        queue_room_ids=[1, 2], strict_order=strict,
+    )
+    assert len(phases) == 1, "premise: an atomic engine puts both rooms in ONE phase"
+    return phases, rp_._split_carpet_into_its_own_leg(
+        vacuum_entity_id=_VAC, map_id=map_id, phases=phases,
+        effective_rooms=protected, global_settings=settings, strict_order=strict,
+    )
+
+
+def test_carpet_rooms_leave_the_mop_phase(rp, hass):
+    """[RPS-29] The split itself, and the index contract that shapes it.
+
+    THE INPUT THAT MAKES THIS RED: return `phases` unchanged from
+    `_split_carpet_into_its_own_leg`. Room 2 then rides the mop phase, and in global mode
+    the device mops it at the global wetness because its per-room `vacuum` is never read.
+    """
+    from custom_components.eufy_vacuum.adapters.registry import unregister_adapter_config
+    rp_, mgr = rp
+    rooms = _mixed_floor_rooms(mgr, "cgl29")
+    try:
+        _global_mode_brand(hass=hass)
+        before, after = _split(rp_, mgr, rooms, "cgl29", {"mode": "mop", "water": "wet"})
+        assert len(after) == 2, "one mop phase + one appended carpet leg"
+        assert after[0]["payload"]["segments"] == [1], "the carpet room stayed in the mop leg"
+        assert after[1]["payload"]["segments"] == [2], "the carpet leg is not the carpet room"
+        assert after[1].get("carpet_leg") is True
+        # The index contract: stage 0 is still the stage the card showed as stage 0.
+        assert before[0]["payload"]["segments"][0] == after[0]["payload"]["segments"][0]
+    finally:
+        unregister_adapter_config(_VAC)
+
+
+def test_the_carpet_leg_floors_itself_through_the_existing_guard(rp, hass):
+    """[RPS-30] The whole point: the split needs NO new dryness predicate.
+
+    TWO CLAIMS, because one function cannot carry both. The SPLIT's contract is that the
+    carpet rooms end up alone in their own phase; the FLOOR's contract is that a phase
+    whose rooms all vacuum goes dry while one that mops does not. Proving them together
+    through the engine is not available here: `resolved_rooms` is re-resolved from the
+    manager's STORED room profiles, which this fixture has none of, so every room comes
+    back `clean_mode=vacuum` whatever it was seeded with -- measured per hop, and a
+    property of the fixture rather than of this change. So the floor is fed its room sets
+    the way every other test in this repo feeds it: as literals.
+
+    THE INPUT THAT MAKES THIS RED: stop splitting (the carpet room rides the mop phase, so
+    the first assertion's room set contains it), or give the floor a mop room in the
+    carpet leg (it then answers mode=mop and the dry rung never fires).
+    """
+    from custom_components.eufy_vacuum.adapters.registry import unregister_adapter_config
+    rp_, mgr = rp
+    rooms = _mixed_floor_rooms(mgr, "cgl30")
+    try:
+        _global_mode_brand(hass=hass)
+        chosen = {"mode": "mop", "water": "wet"}
+        _, after = _split(rp_, mgr, rooms, "cgl30", chosen)
+
+        # 1. THE SPLIT: the carpet room is alone, and the hard floor is alone.
+        ids = [[r.get("room_id") for r in (ph.get("resolved_rooms") or [])] for ph in after]
+        assert ids == [[1], [2]], f"carpet did not get its own leg: {ids}"
+
+        # 2. THE FLOOR, over those two room sets. `vacuum_mop` is the test catalog's mop
+        #    spelling; the carpet leg's room is what protection already turned to `vacuum`.
+        mgr.dispatch.remember_run_global_request(
+            vacuum_entity_id=_VAC, base=dict(chosen), by_phase={})
+        mop_leg = mgr.dispatch.resolve_run_global_settings(
+            vacuum_entity_id=_VAC, phase_index=0,
+            resolved_rooms=[{"room_id": 1, "clean_mode": "vacuum_mop"}])
+        carpet_leg = mgr.dispatch.resolve_run_global_settings(
+            vacuum_entity_id=_VAC, phase_index=1,
+            resolved_rooms=[{"room_id": 2, "clean_mode": "vacuum"}])
+
+        assert mop_leg["mode"] == "mop" and mop_leg["water"] == "wet", (
+            "the hard-floor leg must still mop -- flooring it too would trade one defect "
+            f"for under-mopping every run: {mop_leg}")
+        assert carpet_leg["mode"] == "vacuum", (
+            f"the carpet leg still asks the device to mop: {carpet_leg}")
+        assert carpet_leg["water"] != "wet", f"carpet leg water: {carpet_leg}"
+    finally:
+        unregister_adapter_config(_VAC)
+
+
+def test_a_vacuum_only_global_mode_does_not_split(rp, hass):
+    """[RPS-31] An extra leg costs a dock return, so it is bought only when it buys
+    something. Nothing can wet a carpet when the whole run is vacuuming.
+
+    THE INPUT THAT MAKES THIS RED: drop the `may_wet_floor` guard and split on
+    composition alone. Every mixed-floor vacuum run then grows a second leg.
+    """
+    from custom_components.eufy_vacuum.adapters.registry import unregister_adapter_config
+    rp_, mgr = rp
+    rooms = _mixed_floor_rooms(mgr, "cgl31")
+    try:
+        _global_mode_brand(hass=hass)
+        _, after = _split(rp_, mgr, rooms, "cgl31", {"mode": "vacuum", "suction": "max"})
+        assert len(after) == 1
+        assert after[0]["payload"]["segments"] == [1, 2]
+    finally:
+        unregister_adapter_config(_VAC)
+
+
+def test_the_gate_being_on_does_not_split(rp, hass):
+    """[RPS-32] With `customized_cleaning` ON the per-room store owns the run, the carpet
+    downgrade is read by the device, and the global selects are unavailable anyway.
+
+    THE INPUT THAT MAKES THIS RED: drop the gate check. A run that the device will clean
+    from its per-room store is then re-cut into two legs for a hazard that cannot occur.
+    """
+    from custom_components.eufy_vacuum.adapters.registry import unregister_adapter_config
+    rp_, mgr = rp
+    rooms = _mixed_floor_rooms(mgr, "cgl32")
+    try:
+        _global_mode_brand(gate="on", hass=hass)
+        _, after = _split(rp_, mgr, rooms, "cgl32", {"mode": "mop", "water": "wet"})
+        assert len(after) == 1, "the gate is ON -- the per-room downgrade is live"
+    finally:
+        unregister_adapter_config(_VAC)
+
+
+def test_the_projection_sees_the_unsplit_plan(rp, hass):
+    """[RPS-33] `project_run_phases` passes no settings, so the outline the card renders
+    is the plan as it stands before any pick. That is what keeps the override indices the
+    card shows honest: it cannot show a stage the split would later renumber.
+
+    THE INPUT THAT MAKES THIS RED: default `global_settings` to the device's live values
+    instead of None. The outline then splits on a mode the user has not chosen.
+    """
+    from custom_components.eufy_vacuum.adapters.registry import unregister_adapter_config
+    rp_, mgr = rp
+    rooms = _mixed_floor_rooms(mgr, "cgl33")
+    try:
+        _global_mode_brand(hass=hass)
+        _, after = _split(rp_, mgr, rooms, "cgl33", None)
+        assert len(after) == 1, "a projection must not invent a stage"
+        outline = rp_.project_run_phases(vacuum_entity_id=_VAC, map_id="cgl33")
+        assert [p["index"] for p in outline] == list(range(len(outline)))
+    finally:
+        unregister_adapter_config(_VAC)
+
+
+def test_unmixed_phases_are_left_alone(rp, hass):
+    """[RPS-34] Both uniform compositions, and the reason the split is only for MIXED.
+
+    An ALL-CARPET phase needs nothing: every room in it resolves to vacuum, so the water
+    floor already drops its mode. Splitting it would append an empty-twin leg.
+
+    THE INPUT THAT MAKES THIS RED: split on "any carpet room present" rather than on
+    "carpet AND hard floors present". The all-carpet case then emits two phases, the
+    second of which is the first.
+    """
+    from custom_components.eufy_vacuum.adapters.registry import unregister_adapter_config
+    rp_, mgr = rp
+    try:
+        _global_mode_brand(hass=hass)
+        chosen = {"mode": "mop", "water": "wet"}
+
+        all_carpet = _seed(mgr, "cgl34a", [
+            {"enabled": True, "order": 1, "floor_type": "carpet_low_pile", **_MOP},
+            {"enabled": True, "order": 2, "floor_type": "carpet_high_pile", **_MOP},
+        ])
+        _, after = _split(rp_, mgr, all_carpet, "cgl34a", chosen)
+        assert len(after) == 1, "an all-carpet phase already floors on its own"
+
+        all_hard = _seed(mgr, "cgl34b", [
+            {"enabled": True, "order": 1, "floor_type": "hardwood", **_MOP},
+            {"enabled": True, "order": 2, "floor_type": "tile", **_MOP},
+        ])
+        _, after = _split(rp_, mgr, all_hard, "cgl34b", chosen)
+        assert len(after) == 1, "no carpet, nothing to separate"
+    finally:
+        unregister_adapter_config(_VAC)

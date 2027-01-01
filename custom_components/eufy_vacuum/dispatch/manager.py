@@ -275,6 +275,28 @@ class DispatchManager:
             p["prior"] = self._state_or_none(p["eid"])      # may be None while gated
         return self._state_or_none(gate_eid) if gate_eid else None
 
+    def global_settings_gate_is_off(self, *, vacuum_entity_id: str) -> bool:
+        """Is this vacuum in GLOBAL settings mode right now (its per-room gate off)?
+
+        THE QUESTION, CENTRALISED. `_apply_run_global_settings` asks it to decide whether
+        a push would be refused; `run_plan` asks it to decide whether the per-room carpet
+        downgrade can protect anything. Both need the same answer from the same entity, and
+        the gate's SUFFIX is a brand declaration (`gate_switch_suffix`) — spelling
+        `switch.<obj>_customized_cleaning` in a second file would hardcode one brand's word
+        in a brand-agnostic layer.
+
+        False for a brand that declares no `dispatch.global_settings` (there is no global
+        mode to be in) and for an unreadable gate — the conservative answer in both
+        directions, because a caller acting on True does so believing the per-room store is
+        inert.
+        """
+        gp = (_get_adapter_config(vacuum_entity_id) or {}).get("dispatch", {}).get(
+            "global_settings")
+        if not gp or not gp.get("gate_switch_suffix"):
+            return False
+        obj = vacuum_entity_id.split(".", 1)[1]
+        return self._state_or_none(f"switch.{obj}_{gp['gate_switch_suffix']}") == "off"
+
     async def _apply_global_settings(
         self,
         *,

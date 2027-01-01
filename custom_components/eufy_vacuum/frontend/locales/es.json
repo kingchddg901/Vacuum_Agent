@@ -1435,6 +1435,7 @@
     "strict_order_on_text": "Orden estricto ACTIVADO; las habitaciones se limpiarán de una en una en el orden mostrado (más lento: un viaje a la base entre habitaciones).",
     "global_settings_title": "Ajustes de esta limpieza",
     "global_settings_note": "Los ajustes por habitación de tu robot están desactivados, así que estos se aplican a todas las habitaciones de esta limpieza.",
+    "global_settings_carpet_note": "{rooms} se aspirarán en lugar de fregarse. Este modo fija un único nivel de agua para toda la limpieza, por lo que la alfombra no puede mantenerse seca dentro de una etapa de fregado.",
     "global_settings_phase_note": "Cada etapa puede ser distinta: lo que no cambies sigue los ajustes de arriba.",
     "global_settings_phase": "Etapa {n} — {label}",
     "trouble_note_title": "Esta habitación se omitió en el {pct}% de las limpiezas recientes. Considera revisar si hay obstáculos o la precisión del mapa.",

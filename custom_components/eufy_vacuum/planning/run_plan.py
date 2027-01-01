@@ -914,6 +914,163 @@ class RunPlanManager:
                 _ph.setdefault("phase_type", CLEANING_PHASE_TYPE)
         return phases
 
+    def _split_carpet_into_its_own_leg(
+        self,
+        *,
+        vacuum_entity_id: str,
+        map_id: str,
+        phases: list[dict[str, Any]],
+        effective_rooms: dict[str, Any],
+        global_settings: dict[str, str] | None,
+        strict_order: bool,
+    ) -> list[dict[str, Any]]:
+        """In GLOBAL mode, move carpet rooms out of a mopping phase into a vacuum leg.
+
+        THE HOLE THIS CLOSES. `_protected_room_config` downgrades a carpet room away from
+        every mop mode and clears its water — measured, all three spellings. But with the
+        per-room gate OFF the device ignores its saved per-room store entirely and cleans
+        the whole run from the global selects, so those downgraded values are never read.
+        The only remaining guard is the water floor in
+        ``dispatch.resolve_run_global_settings``, and it keys on "does ANY room in this
+        phase mop": one hardwood mop room licenses wet water for every room in the phase,
+        carpet included. Measured on the real Dreame declaration — carpet alone floors to
+        the dry rung, carpet + one mop room stays ``water=wet, mode=mop``.
+        Nothing warns either: ``_mop_carpet_warning`` is gated on ``entities.mop_active``,
+        which only Roborock declares.
+
+        THE FIX IS COMPOSITION, NOT A NEW GUARD. Once the carpet rooms are alone in a
+        phase, their resolved ``clean_mode`` is already ``vacuum`` (protection ran), so
+        ``any(is_mop_clean_mode(...))`` is False for that phase and the EXISTING water floor
+        drops it to the dry mode by itself. No new marker rides the phase and no second
+        predicate decides dryness — the split just makes the guard that is already tested
+        sufficient. The phase it came out of keeps wet water, correctly, because every room
+        left in it genuinely mops.
+
+        This is the global-mode sibling of the stepped-path fix in `_build_steps_phases`,
+        whose own comment records the same harm on the per-room axis: *"dispatched
+        clean_mode=mop and dragged a wet plate across the carpet."*
+
+        TWO CONDITIONS BOUND THE EXPOSURE AND ONLY ONE IS THE ENGINE. Under strict order a
+        path-optimising brand already emits one phase per ROOM, so a carpet room is its own
+        phase and the floor already protects it. The other condition is the DECLARATION:
+        `dispatch.global_settings` is declared by DREAME ALONE, so
+        `global_settings_gate_is_off` answers False for every other brand and this returns
+        `phases` untouched for them. Do not read "atomic engines" as naming the exposed set
+        — Eufy is atomic too and is NOT exposed, having no global mode to be in. Dreame is
+        also one of the brands with no tank sensor to warn from, which is why nothing else
+        stood in front of this.
+
+        ORDER: the carpet leg is APPENDED, so it runs LAST. Two reasons, and they agree.
+        Indices: overrides in ``global_settings_by_phase`` are keyed by the index the card
+        showed, so every existing stage must keep its own; an appended leg takes a new index
+        no override targets, and inherits the base — which is right, since its mode is
+        forced dry regardless. Order of work: finishing the mopping first means the robot is
+        not carrying a freshly wetted pad when it drives onto the carpet, which carpet-first
+        would guarantee.
+
+        ⚠ DO NOT UPGRADE THAT INTO A STATION CLAIM. An earlier version of this sentence said a
+        station-equipped machine "washes and dries the pad" before the carpet leg, and it
+        reached the release notes and the invariants doc before anyone checked it. It is FALSE
+        for drying and unestablished for washing: the inter-phase wait is
+        `_PHASE_SETTLE_SECONDS = 10` (45 only when the next room IS the dock room), nothing in
+        `jobs/phase_runner.py` waits on `self_wash_base_status`, and a real drying cycle runs
+        for hours. The ordering argument above stands on its own and needs no device
+        behaviour behind it.
+
+        NO-OP, returning ``phases`` unchanged, whenever the premise does not hold: no
+        settings were chosen (the projection path passes none, so the card's outline is the
+        unsplit plan), the chosen mode is not a mop mode, or the gate is not off.
+        """
+        if not global_settings:
+            return phases
+        if not may_wet_floor(str(global_settings.get("mode", ""))):
+            return phases
+        if not self._manager.dispatch.global_settings_gate_is_off(
+                vacuum_entity_id=vacuum_entity_id):
+            return phases
+
+        def _is_carpet(room_id: Any) -> bool:
+            room = effective_rooms.get(str(room_id))
+            return isinstance(room, dict) and str(
+                room.get("floor_type", "")).strip().lower().startswith("carpet")
+
+        out: list[dict[str, Any]] = []
+        carpet_ids: list[int] = []
+        for ph in phases:
+            if not isinstance(ph, dict) or str(
+                    ph.get("phase_type") or CLEANING_PHASE_TYPE) not in CLEANING_PHASE_TYPES:
+                out.append(ph)
+                continue
+            # THE ROOM SET IS resolved_rooms, NOT queue_room_ids. An engine-built phase
+            # carries map_id / payload / phase_type / resolved_rooms / room_count /
+            # vacuum_entity_id and NO queue_room_ids -- that key is an INPUT to
+            # _build_dispatch_phases, not part of the envelope it returns. Reading it here
+            # yielded an empty list, so the split silently declined on every phase while
+            # every guard above it answered correctly, and the three "does not split" tests
+            # passed for the wrong reason. resolved_rooms is also what
+            # resolve_run_global_settings reads, so both halves now judge the same set.
+            ids = [_safe_int(r.get("room_id"), -1)
+                   for r in (ph.get("resolved_rooms") or []) if isinstance(r, dict)]
+            ids = [r for r in ids if r > 0]
+            carpet = [r for r in ids if _is_carpet(r)]
+            hard = [r for r in ids if not _is_carpet(r)]
+            # All-carpet or all-hard: nothing to separate. An all-carpet phase is already
+            # safe — every room in it resolves to vacuum, so the floor fires on it.
+            if not carpet or not hard:
+                out.append(ph)
+                continue
+            # LATENT, AND UNREACHABLE TODAY: the stepped builder forces strict_order=True for
+            # its own groups, while this rebuild passes the RUN's flag, so a rebuilt phase
+            # could lose a non-order-honouring brand's forced intra-group ordering. Nothing
+            # can reach it -- the only non-honouring brand is Roborock, which declares no
+            # `dispatch.global_settings`, so this function returns early for it. Left as the
+            # run's flag rather than hardcoded True, because hardcoding would be a guess about
+            # a combination that cannot occur; if a non-honouring brand ever declares a global
+            # mode, this is the line to revisit, and it needs a test then.
+            rebuilt = self._build_dispatch_phases(
+                vacuum_entity_id=vacuum_entity_id, map_id=str(map_id),
+                managed_rooms=effective_rooms, queue_room_ids=hard,
+                strict_order=strict_order,
+            )
+            # INDEX SAFETY. One phase in, one phase out, or every later stage slides and
+            # lands its override on the wrong leg. An engine that fans a reduced room set
+            # into several phases keeps its phase intact instead: under strict order the
+            # floor already covers those rooms, so declining the split loses nothing.
+            if len(rebuilt) != 1:
+                _LOGGER.debug(
+                    "carpet split declined for %s: %d rooms rebuilt into %d phases",
+                    vacuum_entity_id, len(hard), len(rebuilt),
+                )
+                out.append(ph)
+                continue
+            out.append(rebuilt[0])
+            carpet_ids.extend(carpet)
+
+        if not carpet_ids:
+            return phases
+
+        leg = self._build_dispatch_phases(
+            vacuum_entity_id=vacuum_entity_id, map_id=str(map_id),
+            managed_rooms=effective_rooms, queue_room_ids=carpet_ids,
+            strict_order=strict_order,
+        )
+        if not leg:
+            return phases
+        for _ph in leg:
+            # DIAGNOSTICS ONLY, AND DELIBERATELY UNREAD BY CODE. Nothing branches on this:
+            # grep gives one writer and no reader. It earns its place because phases are
+            # persisted onto the active job (`active_job["phases"]`), and a job record is what
+            # a user's diagnostics download carries -- so when a report says "it cleaned the
+            # rooms in a funny order", this field answers whether the split fired. Its
+            # presence is pinned by [RPS-29]. If a future reader ever branches on it, that
+            # reader needs its own test: this marker is not a contract today.
+            _ph["carpet_leg"] = True
+        _LOGGER.debug(
+            "carpet split for %s: %d carpet room(s) moved to their own vacuum leg",
+            vacuum_entity_id, len(carpet_ids),
+        )
+        return out + leg
+
     def project_run_phases(
         self,
         *,
@@ -1158,6 +1315,7 @@ class RunPlanManager:
         map_id: str,
         strict_order: bool = False,
         consume_pending_steps: bool = False,
+        global_settings: dict[str, str] | None = None,
     ) -> dict[str, Any]:
         """Return the effective queue, payload, and preflight plan for a job start.
 
@@ -1666,6 +1824,17 @@ class RunPlanManager:
                 queue_room_ids=queue_state.get("queue_room_ids", []),
                 strict_order=strict_order,
             )
+        # In GLOBAL mode the per-room carpet downgrade is inert — see the method's own
+        # docstring. Applied to BOTH builders above, so a plain run, a saved profile and
+        # the vacuum-then-mop chip all get it from one place.
+        phases = self._split_carpet_into_its_own_leg(
+            vacuum_entity_id=vacuum_entity_id,
+            map_id=str(map_id),
+            phases=phases,
+            effective_rooms=effective_rooms,
+            global_settings=global_settings,
+            strict_order=strict_order,
+        )
         payload_state = phases[0]
 
         room_minutes_map = self._room_estimate_minutes_map(

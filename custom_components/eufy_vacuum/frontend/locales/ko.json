@@ -1708,6 +1708,7 @@
     "strict_order_on_text": "엄격한 순서 켬 — 표시된 순서대로 한 번에 한 방씩 청소합니다 (느림: 방 사이마다 도크 왕복).",
     "global_settings_title": "이번 청소 설정",
     "global_settings_note": "로봇의 방별 설정이 꺼져 있어 이 설정이 이번 청소의 모든 방에 적용됩니다.",
+    "global_settings_carpet_note": "{rooms}은(는) 물걸레질 대신 흡입만 수행됩니다. 이 모드는 청소 전체에 하나의 물 양만 설정하므로 물걸레 단계 안에서는 카펫을 마른 상태로 둘 수 없습니다.",
     "global_settings_phase_note": "단계마다 다르게 설정할 수 있으며, 변경하지 않은 항목은 위 설정을 따릅니다.",
     "global_settings_phase": "{n}단계 — {label}",
     "trouble_note_title": "이 방은 최근 실행의 {pct}%에서 청소되지 않았습니다. 장애물이나 지도 정확도를 확인해 보세요.",

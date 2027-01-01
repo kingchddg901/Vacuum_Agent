@@ -1421,6 +1421,7 @@
     "strict_order_on_text": "Strikte Reihenfolge EIN — Räume werden nacheinander in der angezeigten Reihenfolge gereinigt (langsamer: eine Stationsfahrt zwischen den Räumen).",
     "global_settings_title": "Einstellungen für diesen Durchgang",
     "global_settings_note": "Die raumweisen Einstellungen Ihres Roboters sind ausgeschaltet, daher gelten diese für jeden Raum in diesem Durchgang.",
+    "global_settings_carpet_note": "{rooms} werden gesaugt statt gewischt. In diesem Modus gilt ein Wasserstand für den gesamten Durchgang, daher lässt sich Teppich innerhalb einer Wisch-Etappe nicht trocken halten.",
     "global_settings_phase_note": "Jede Etappe kann abweichen — was unverändert bleibt, folgt den Einstellungen oben.",
     "global_settings_phase": "Etappe {n} — {label}",
     "trouble_note_title": "Dieser Raum wurde in {pct}% der letzten Läufe verpasst. Prüfe auf Hindernisse oder Kartengenauigkeit.",

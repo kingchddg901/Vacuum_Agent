@@ -3759,12 +3759,22 @@ class EufyVacuumManager:
         }
 
     def _build_effective_start_plan(
-        self, *, vacuum_entity_id, map_id, strict_order=False, consume_pending_steps=False
+        self, *, vacuum_entity_id, map_id, strict_order=False, consume_pending_steps=False,
+        global_settings=None,
     ):
-        """Delegate to RunPlanManager."""
+        """Delegate to RunPlanManager.
+
+        ⚠ EVERY PARAMETER MUST BE SPELLED HERE TWICE. This wrapper names its arguments
+        explicitly rather than taking ``**kwargs``, so a parameter added to the real method
+        in `planning/run_plan.py` and not added here is a TypeError at the only call site
+        that matters — `start_selected_rooms` — while the plan tests, which hold a
+        `RunPlanManager` directly and never cross this wrapper, stay green. That is how
+        `global_settings` first shipped: 39 green plan tests over 14 red start tests.
+        """
         return self.run_plan._build_effective_start_plan(
             vacuum_entity_id=vacuum_entity_id, map_id=map_id, strict_order=strict_order,
             consume_pending_steps=consume_pending_steps,
+            global_settings=global_settings,
         )
 
     # ------------------------------------------------------------------
@@ -7574,6 +7584,9 @@ class EufyVacuumManager:
             map_id=map_id,
             strict_order=strict_order,
             consume_pending_steps=True,   # only the REAL dispatch pops the stashed steps
+            # The chosen globals decide whether carpet rooms need their own vacuum leg,
+            # so the plan cannot be built without them. The PROJECTION path passes none.
+            global_settings=global_settings,
         )
         queue_state = start_plan.get("queue_state", {})
         payload_state = start_plan.get("payload_state", {})

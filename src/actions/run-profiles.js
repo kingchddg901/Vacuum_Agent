@@ -155,14 +155,40 @@ export function applyRunProfilesActions(proto) {
     map_id,
     profile_id,
   } = {}) {
+    const startRequest = {
+      vacuum_entity_id,
+      map_id,
+      profile_id,
+    };
+
+    // "This run's settings" -- the global Custom panel's picks (bindings/rooms.js:
+    // `global-native-setting` / `global-phase-setting-<n>`). THE PANEL IS THE ONLY SURFACE
+    // THAT RENDERS THAT PANEL AND IT WAS THE ONE SURFACE THAT NEVER SENT IT. The picks
+    // landed in card state, this payload was assembled from a fixed field list without
+    // them, and `dashboard-card.js` -- a different surface -- was the only consumer of
+    // `globalSettingsPayload`. The backend then took `if not gs or not settings: return
+    // False` and no-opped, so the device kept whatever the vendor app last set; and because
+    // nothing was written, the read-back that exists to REFUSE a run whose settings did not
+    // take had nothing to compare, so the run started in the vendor's mode instead of
+    // failing visibly. Reported against 2.8.0 on issue #84.
+    //
+    // EMPTY unless the device is in global mode (`globalSettingsMode() === "off"`) -- the
+    // same predicate the panel renders on -- so the key is omitted rather than carrying
+    // values the backend would no-op on.
+    const globals = this.state.globalSettingsPayload?.() ?? {};
+    if (Object.keys(globals).length) {
+      startRequest.global_settings = globals;
+    }
+    // Only the stages that DIFFER from the base; the backend inherits the rest.
+    const globalsByPhase = this.state.globalSettingsByPhasePayload?.() ?? {};
+    if (Object.keys(globalsByPhase).length) {
+      startRequest.global_settings_by_phase = globalsByPhase;
+    }
+
     const result = await this.callService(
       DOMAIN,
       SERVICE_START_RUN_PROFILE,
-      {
-        vacuum_entity_id,
-        map_id,
-        profile_id,
-      },
+      startRequest,
       true
     );
 

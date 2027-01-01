@@ -1435,6 +1435,7 @@
     "strict_order_on_text": "Ordre strict ACTIVÉ — les pièces seront nettoyées une à une dans l'ordre affiché (plus lent : un passage par la station entre les pièces).",
     "global_settings_title": "Réglages de ce passage",
     "global_settings_note": "Les réglages par pièce de votre robot sont désactivés : ceux-ci s’appliquent donc à toutes les pièces de ce passage.",
+    "global_settings_carpet_note": "{rooms} seront aspirées et non lavées. Ce mode applique un seul niveau d'eau à tout le nettoyage ; la moquette ne peut donc pas rester sèche au sein d'une étape de lavage.",
     "global_settings_phase_note": "Chaque étape peut différer — ce qui reste inchangé suit les réglages ci-dessus.",
     "global_settings_phase": "Étape {n} — {label}",
     "trouble_note_title": "Cette pièce a été manquée dans {pct} % des exécutions récentes. Envisagez de vérifier les obstacles ou la précision de la carte.",

@@ -1199,6 +1199,34 @@ per-surface *water* defaults were retired for precisely this reason
 (`docs/dev/history/floor-type-cleaning-defaults.md`), and the surviving carpet rows are the
 residue that earned their place, not the start of a table.
 
+**The clamp is a PER-ROOM guarantee, and a device in GLOBAL mode does not read per-room
+settings at all.** `_protected_room_config` downgrades a carpet room away from every mop mode
+and clears its water — measured, all three spellings including the card's own "Vacuum and
+mop". But a brand that declares `dispatch.global_settings` has a gate
+(`switch.<obj>_customized_cleaning`), and with that gate **off** the robot cleans the whole run
+from the global selects and ignores its saved per-room store, so the clamped values are never
+read. The only guard left is the water floor in `dispatch.resolve_run_global_settings`, and it
+asks *"does ANY room in this phase mop"* — which one hardwood mop room answers for the whole
+phase. Measured against the real Dreame declaration: a carpet-only phase floors to the dry
+rung, a carpet room sharing a phase with one mop room comes back `water=wet, mode=mop`. On
+Dreame the mode downgrade **is** the only dry state, because its water axis has no zero
+(`WATER_LEVEL_RANGE` min is 1). Nothing warns either — `_mop_carpet_warning` is gated on
+`entities.mop_active`, which only Roborock declares.
+
+**The fix is composition, not a second predicate.** `run_plan._split_carpet_into_its_own_leg`
+moves carpet rooms out of a mopping phase into their own leg. Once they are alone there, every
+room in that phase already resolves to `vacuum`, so the EXISTING floor drops it to the dry mode
+with nothing added — and the phase they left keeps wet water, correctly, because every room
+still in it genuinely mops. Three properties are deliberate: the leg is **appended**, never
+inserted, because `global_settings_by_phase` overrides are keyed by the index the card showed;
+it runs **last**, so the mopping is finished before the robot drives onto carpet at all — a
+station claim was asserted here first and is **not** established, see the warning in
+`_split_carpet_into_its_own_leg`; and only **mixed** phases split, because an all-carpet phase
+already floors on its own. Two conditions bound the exposure and only one is the engine: under strict order a
+path-optimising brand emits one phase per room, so a carpet room is already alone in its own —
+and `dispatch.global_settings` is declared by **Dreame alone**, so every other brand has no
+global mode to be in and is untouched. Eufy is atomic too and is *not* exposed.
+
 **The residue is profile IDENTITY, and it is still open.** The ladder governs an axis's
 *value*; two live defects govern which profile the value came from, and both report success:
 
@@ -1218,7 +1246,11 @@ residue that earned their place, not the start of a table.
 - **Enforced:** that resolution block; `queue/queue_engine.py`'s value gate, pinned by
   `[DE-W1]` (an explicitly-empty level is omitted), `[DE-W2]` (carpet still sends the brand's
   no-water word — it exists to fail if the gate ever swallows the guarantee) and `[DE-W3]` (an
-  explicit level still ships); and `[RP-10]`, which fails if a hard-floor row is re-added.
+  explicit level still ships); and `[RP-10]`, which fails if a hard-floor row is re-added; and `[RPS-29]`–`[RPS-34]`, which pin the GLOBAL-mode half: that a mixed phase splits, that
+  the carpet leg floors through the existing guard while the phase it left stays wet, and that
+  a vacuum-only mode, a gate that is on, and the card's own projection each split nothing.
+  Its five guards were each ablated across those six cases, and every ablation turned its own
+  case red.
 - **Related.** [[IN40W49E]] owns the other half: the clamp's word is the brand's, read from its
   carpet entry, because core holds no brand's vocabulary. [[INT62M7A]] is why the identity
   residue is invisible — both defects report success.

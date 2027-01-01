@@ -37,7 +37,7 @@ const SPEC = [
 
 /** A card whose `t` resolves through the REAL English catalogue, so a missing or renamed
  *  key fails here rather than rendering a raw key string at a user. */
-function makeCard({ spec = SPEC, mode = "off", draft = {} } = {}) {
+function makeCard({ spec = SPEC, mode = "off", draft = {}, rooms = [] } = {}) {
   const proto = {};
   applyMapRenderers(proto);
   applyRoomsRenderers(proto);
@@ -57,6 +57,10 @@ function makeCard({ spec = SPEC, mode = "off", draft = {} } = {}) {
     globalSettings: () => spec,
     globalSettingsMode: () => mode,
     globalSettingValue: (k, d) => (draft[k] != null ? draft[k] : d),
+    // The carpet note reads the run's rooms. DEFAULTS TO NONE so every case written before
+    // it keeps rendering exactly what it did -- no rooms means no carpet means no note, and
+    // the panel those cases assert on is unchanged.
+    getRoomsForActiveMap: () => rooms,
   };
   return { card, state };
 }
@@ -315,4 +319,77 @@ test("[GSP-15] an untouched axis shows AND sends the device's current value, not
   const bare = makeState({ global_settings: SPEC, global_settings_mode: "off" });
   assert.equal(bare.globalAxisSeed(SPEC[1]), "standard");
   assert.equal(bare.globalSettingsPayload().suction, "standard");
+});
+
+
+// ---------------------------------------------------------------------------
+// The carpet leg note -- GSP-16..20
+//
+// The backend moves carpet rooms out of a mopping phase into their own vacuum leg, because
+// with the per-room gate off the device never reads a room's saved settings and one mop
+// room licenses wet water for the whole phase. This note is the only place the card says
+// so, and it renders on the SAME predicate the backend splits on, so it cannot promise a
+// stage that will not exist.
+// ---------------------------------------------------------------------------
+
+const HARD = { room_id: 1, name: "Kitchen", enabled: true, floorType: "hardwood" };
+const RUG = { room_id: 2, name: "Lounge", enabled: true, floorType: "carpet_low_pile" };
+const RUG2 = { room_id: 3, name: "Study", enabled: true, floorType: "carpet_high_pile" };
+const MOPPING = { mode: "vacuum_then_mop" };
+
+test("[GSP-16] a mopping mode over mixed floors names the carpet rooms", () => {
+  const { card, state } = makeCard({ draft: MOPPING, rooms: [HARD, RUG, RUG2] });
+  const html = card._renderGlobalSettingsPanel(state);
+
+  assert.match(html, /evcc-global-settings-note--carpet/,
+    "the note is absent -- nothing on screen says the carpet rooms are separated out");
+  assert.match(html, /Lounge, Study/, "the note must name the rooms it is about");
+  // The string states the GUARANTEE, not the staging: an earlier wording promised the rooms
+  // "will run last, as a vacuum-only stage", which is false on screen for a stepped profile
+  // whose carpet rooms are their own FIRST step -- this predicate is run-level, the split is
+  // per-phase. Assert the claim that holds under every shape.
+  assert.match(html, /vacuumed rather than mopped/i);
+  assert.doesNotMatch(html, /run last/i, "the note must not promise an order it cannot know");
+  assert.doesNotMatch(html.split("--carpet")[1].split("</div>")[0], /Kitchen/,
+    "the hard floor is not in the carpet leg and must not be named as if it were");
+});
+
+test("[GSP-17] a vacuum-only mode renders no note", () => {
+  const { card, state } = makeCard({ draft: { mode: "vacuum" }, rooms: [HARD, RUG] });
+  assert.doesNotMatch(card._renderGlobalSettingsPanel(state),
+    /evcc-global-settings-note--carpet/,
+    "nothing can wet a carpet on a vacuum run, so the note is noise there");
+});
+
+test("[GSP-18] the axis DEFAULT decides it when nothing has been picked", () => {
+  // SPEC's mode default is "vacuum", so an untouched panel is quiet -- the note must key
+  // on the value the run would actually use, not on the absence of a draft.
+  const { card, state } = makeCard({ rooms: [HARD, RUG] });
+  assert.doesNotMatch(card._renderGlobalSettingsPanel(state),
+    /evcc-global-settings-note--carpet/);
+});
+
+test("[GSP-19] an ALL-carpet and an all-hard run both render no note", () => {
+  // All-carpet is already dry: every room resolves to vacuum, so the backend's water floor
+  // drops the whole run and there is no separate leg to describe.
+  const allCarpet = makeCard({ draft: MOPPING, rooms: [RUG, RUG2] });
+  assert.doesNotMatch(allCarpet.card._renderGlobalSettingsPanel(allCarpet.state),
+    /evcc-global-settings-note--carpet/, "an all-carpet run is not split");
+
+  const allHard = makeCard({ draft: MOPPING, rooms: [HARD] });
+  assert.doesNotMatch(allHard.card._renderGlobalSettingsPanel(allHard.state),
+    /evcc-global-settings-note--carpet/, "no carpet, nothing to separate");
+});
+
+test("[GSP-20] a disabled carpet room is not in the run, and room names are escaped", () => {
+  const off = makeCard({ draft: MOPPING, rooms: [HARD, { ...RUG, enabled: false }] });
+  assert.doesNotMatch(off.card._renderGlobalSettingsPanel(off.state),
+    /evcc-global-settings-note--carpet/,
+    "a room that is not in this run cannot be a reason to split it");
+
+  const nasty = makeCard({ draft: MOPPING,
+    rooms: [HARD, { ...RUG, name: "<img src=x onerror=1>" }] });
+  const html = nasty.card._renderGlobalSettingsPanel(nasty.state);
+  assert.match(html, /&lt;img src=x onerror=1&gt;/, "the name reached the DOM unescaped");
+  assert.doesNotMatch(html, /<img/);
 });

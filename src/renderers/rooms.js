@@ -1993,10 +1993,51 @@ proto.renderRoomCard = function (room, state) {
         </div>`;
     }).join("");
 
+    // THE CARPET LEG. With the per-room gate off the device never reads a room's saved
+    // settings, so the carpet downgrade `_protected_room_config` performs is inert and one
+    // mop room in a phase licenses wet water for every room in it — which is why the
+    // backend keeps carpet dry. IT STATES THE GUARANTEE, NOT THE STAGING.
+    //
+    // ⚠ THIS PREDICATE IS RUN-LEVEL AND THE SPLIT IS PER-PHASE, so they are NOT the same
+    // question and an earlier version of this comment claimed they were. A stepped profile
+    // whose carpet rooms are their own step is mixed across the RUN and homogeneous within
+    // each PHASE: nothing is split, and had the string promised "will run last" that would
+    // have been false on screen whenever such a step ran first. What IS true under every
+    // shape is the outcome — a carpet room is never mopped in this mode, because a mixed
+    // phase is separated into its own leg and an already-all-carpet phase is dried by the
+    // water floor without being split. The string says that and nothing more.
+    //
+    // Known imprecision, accepted: a room disabled by a preflight blocker is dropped from
+    // the plan but still counted here, so it can be named in a run it will not be part of.
+    // The card cannot see blockers, and naming a room that will not be cleaned is a smaller
+    // wrong than staying silent about the ones that will.
+    //
+    // `_isMopMode` is the TOLERANT predicate on purpose, matching
+    // the backend's own `may_wet_floor` choice — a doubtful mode warns rather than stays
+    // quiet.
+    const carpetNote = (() => {
+      const modeSpec = spec.find((s) => s && s.key === "mode");
+      if (!modeSpec) return "";
+      if (!this._isMopMode(cardState.globalSettingValue?.("mode", modeSpec.default))) return "";
+      const onRooms = (cardState.getRoomsForActiveMap?.() ?? []).filter((r) => r && r.enabled);
+      const isCarpet = (r) => String(r.floorType ?? r.floor_type ?? "")
+        .trim().toLowerCase().startsWith("carpet");
+      const carpet = onRooms.filter(isCarpet);
+      // MIXED ONLY. An all-carpet run is already dry (every room resolves to vacuum, so the
+      // water floor drops the whole run) and is not split, so a note there would describe
+      // a stage that never appears.
+      if (!carpet.length || carpet.length === onRooms.length) return "";
+      return `<div class="evcc-global-settings-note evcc-global-settings-note--carpet">${
+        this.t("rooms.global_settings_carpet_note", {
+          rooms: carpet.map((r) => this.escapeHtml(String(r.name ?? r.room_id ?? r.id))).join(", "),
+        })}</div>`;
+    })();
+
     return `
       <div class="evcc-global-settings">
         <div class="evcc-global-settings-title">${this.t("rooms.global_settings_title")}</div>
         <div class="evcc-global-settings-note">${this.t("rooms.global_settings_note")}</div>
+        ${carpetNote}
         <div class="evcc-global-settings-rows">${rows}</div>
         ${phaseBlocks ? `<div class="evcc-global-settings-phases">
           <div class="evcc-global-settings-phases-note">${this.t("rooms.global_settings_phase_note")}</div>

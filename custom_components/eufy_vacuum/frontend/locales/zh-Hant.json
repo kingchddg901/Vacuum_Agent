@@ -1708,6 +1708,7 @@
     "strict_order_on_text": "嚴格順序開啟 — 房間會依顯示的順序逐一清潔（較慢：房間之間會返回基站一趟）。",
     "global_settings_title": "本次清掃設定",
     "global_settings_note": "機器人的分房間設定已關閉，因此這些設定會套用到本次清掃的所有房間。",
+    "global_settings_carpet_note": "{rooms} 將只進行吸塵，不會拖地。此模式為整次清掃設定統一水量，因此在拖地階段內無法讓地毯保持乾燥。",
     "global_settings_phase_note": "每個階段可以不同，未修改的項目沿用上方設定。",
     "global_settings_phase": "階段 {n} — {label}",
     "trouble_note_title": "此房間在最近 {pct}% 的清潔中被遺漏。建議檢查是否有障礙物或地圖是否準確。",

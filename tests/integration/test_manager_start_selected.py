@@ -65,6 +65,10 @@ Coverage targets
         not be finalized as an app-started run — that would file the user's own run
         into the external review queue.
         can't be undone by a re-dispatch during the return-to-base window.
+[SS-35] the chosen whole-run globals reach the PLAN, not only the dispatch apply: the
+        core manager's `_build_effective_start_plan` passthrough names every parameter, so
+        one added to the real method and forgotten here is a TypeError at this one call
+        site while the plan tests, which hold a RunPlanManager directly, stay green.
 [CSS-1] _clear_room_selections_after_start: enabled room flips off, summary rebuilt.
 [CSS-2] _clear_room_selections_after_start: skip non-dict/off rooms, early-return, empty map.
 """
@@ -1271,3 +1275,49 @@ async def test_ss34_only_an_external_slot_is_flushed(manager, hass):
 
     assert result["started"] is True
     assert not flushed, "a dispatched slot was finalized as an external capture"
+
+
+async def test_ss35_the_chosen_globals_reach_the_plan(manager, hass):
+    """[SS-35] `start_selected_rooms` hands its chosen globals to the PLAN, not just to the
+    dispatch apply — the plan needs them to decide whether carpet rooms want their own
+    vacuum leg.
+
+    WHY THIS EXISTS AS ITS OWN CASE. `core.manager._build_effective_start_plan` is a
+    passthrough that names every parameter explicitly, so a parameter added to the real
+    method in `planning/run_plan.py` and forgotten here is a TypeError at exactly one call
+    site — this one — while `test_run_plan_start_plan.py`, which holds a `RunPlanManager`
+    directly, never crosses the wrapper and stays green. That is how it first shipped: 39
+    green plan tests sitting over 14 red start tests. This case watches the SEAM.
+
+    THE INPUT THAT MAKES THIS RED: drop `global_settings` from either half of the wrapper,
+    or stop passing it at the call site. The first raises, the second silently plans a run
+    with no knowledge of the mode it will clean in.
+    """
+    manager.ensure_vacuum_record(vacuum_entity_id=_VAC)
+    _seed_enabled(manager)
+    hass.states.async_set(_VAC, "docked", {"battery_level": 90})
+    _register_dispatch(hass)
+
+    seen = {}
+    real = manager.run_plan._build_effective_start_plan
+
+    def _spy(**kwargs):
+        seen.update(kwargs)
+        return real(**kwargs)
+
+    manager.run_plan._build_effective_start_plan = _spy
+    try:
+        chosen = {"mode": "vacuum_then_mop", "water": "wet"}
+        result = await manager.start_selected_rooms(
+            vacuum_entity_id=_VAC, map_id=_MAP, global_settings=chosen,
+        )
+        await hass.async_block_till_done()
+    finally:
+        manager.run_plan._build_effective_start_plan = real
+
+    assert result["started"] is True, result
+    assert "global_settings" in seen, (
+        "the plan was built without the chosen globals -- it cannot separate a carpet room "
+        "from a mopping phase it does not know is a mopping phase"
+    )
+    assert seen["global_settings"] == chosen
