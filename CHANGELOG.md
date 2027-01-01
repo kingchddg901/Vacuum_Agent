@@ -8,6 +8,38 @@ Releases before 0.9.10 are recorded as
 [GitHub tags/releases](https://github.com/kingchddg901/Vacuum_Agent/releases)
 only.
 
+## [2.8.1] - 2027-01-01
+
+**The panel that 2.8.0 shipped was collecting your choices and throwing them away.** "This run's settings" rendered, recorded every pick, and then started the run without sending any of them — so the robot cleaned in whatever mode the vendor app had last left. Reported by [@quickdry](https://github.com/quickdry) on [#84](https://github.com/kingchddg901/Vacuum_Agent/issues/84) the day after release, against a Dreame L10 S Ultra Gen2. Fixing it exposed a second problem underneath, which is also fixed here.
+
+**Dreame only.** Everything here is gated on the robot having a whole-run settings mode — the per-room-settings switch that, of the three brands Vacuum Agent supports, only Dreame exposes. Eufy and Roborock installs are unaffected and behave exactly as they did in 2.8.0.
+
+### Fixed
+
+- **"This run's settings" never reached the robot.** The Rooms tab's selects recorded each pick into card state, and both start paths assembled their service payload from a fixed list of fields that the run settings were never added to — so `global_settings` and `global_settings_by_phase` were simply absent from the call. The room-run path and the stepped-profile path were each affected, and the second is the only path that runs a multi-leg profile's stages ([#84](https://github.com/kingchddg901/Vacuum_Agent/issues/84)).
+
+  It failed silently for a reason worth stating, because 2.8.0's notes claimed the opposite protection: Vacuum Agent writes the chosen settings, reads them back, and refuses to clean with values the device quietly declined. That guarantee holds only once something has been written. Nothing was, so there was nothing to read back and nothing to refuse, and the run started in the vendor's mode instead of failing visibly.
+
+- **A carpet room sharing a stage with a mopping room would have been mopped, in global-settings mode.** Vacuum Agent downgrades a carpet room away from every mop mode and clears its water — but while the robot's per-room switch is off the device ignores its saved per-room store entirely and cleans the whole run from the global selects, so that downgrade is never read. The only remaining guard asks whether *any* room in a stage mops, which one hard-floor mopping room answers for the entire stage. **Carpet rooms are now vacuumed rather than mopped**, by either of two routes: a stage that mixes carpet with hard floors is separated, with the carpet rooms moved into their own stage that runs last, and a stage that is already all carpet is dried where it stands without being split. On Dreame this was the only protection available, because its water axis has no zero — the mode downgrade *is* the dry state.
+
+  Nothing warned, either: the existing wet-carpet caution is driven by a water-tank sensor, which only Roborock declares. No carpet is known to have been mopped — the mechanism is measured against the device's own declared settings, not observed on hardware, and the reporter noted he had not run it over carpet.
+
+### Added
+
+- **The panel now says what will happen to your carpet.** When a mopping mode is chosen and the run includes both carpet and hard floors, "This run's settings" names the carpet rooms and says they will be vacuumed rather than mopped, and why. Translated into all 18 card languages.
+
+### Worth knowing
+
+- **A separated run has one more stage, and one more trip to the dock.** The robot returns to the dock between stages, so a mixed run now takes slightly longer. The carpet stage runs last so that the mopping is finished before the robot drives onto carpet at all. The extra stage does not appear in the panel's per-stage override list, which projects the unsplit plan, so the carpet stage runs on the base settings with the dry floor applied over them, and cannot be overridden per stage.
+
+- **A run can now be refused where it used to start.** Because the settings are actually written now, the read-back can actually fail — so a device that declines a value refuses the run instead of quietly cleaning in the wrong mode. That is the intended behaviour, and from the card it could not happen before — a YAML or automation caller could already reach it in 2.8.0, which is why the carpet problem below was live rather than theoretical. Relatedly, a panel you have not touched sends the device its own current values back, and Vacuum Agent restores them when the run ends; that was 2.8.0's design and is only now really running.
+
+### Still open from that thread
+
+- [@quickdry](https://github.com/quickdry) also reported that a multi-leg run is treated as finished at the first return to the dock. That is consistent with the bug above — Vacuum Agent dispatched what it believed was a single-mode run while the robot went on to its own second leg — so it may already be resolved, but that has not been confirmed on hardware and is not claimed here. Worth knowing that the carpet separation above deliberately creates a multi-stage run for the same configuration.
+
+- **The Learning Review still records the per-room settings rather than the ones that ran.** [@quickdry](https://github.com/quickdry) reported this alongside the rest, and it is **not** fixed here: learning records a run from its resolved per-room values, and nothing in Vacuum Agent records the whole-run settings at all. Before this release those per-room values disagreed with what the vendor app was doing; now they disagree with the whole-run settings Vacuum Agent itself applied. The run itself is now correct; the record of it is not.
+
 ## [2.8.0] - 2026-12-31
 
 **The settings a run will actually use, where you can see them.** On a vacuum whose per-room settings are a *mode* rather than a layer — Dreame — turning customised cleaning off meant the room settings on the card were ignored by the robot and the run took whatever the vendor app last left. Now a room run carries its own settings, a sequenced run can change them per stage, and Vacuum Agent puts the device back the way it found it when the run ends. Plus "Vacuum, then mop" in two places, and a map view that downloads about half of what it used to.
