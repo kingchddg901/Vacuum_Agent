@@ -132,7 +132,7 @@ Neither is enforced by CI, so nothing else will catch them:
 
 ### Why this step is not optional
 
-**Fifteen consecutive releases, 2.2.4 → 2.8.0, where the audit caught work that had just been
+**Sixteen consecutive releases, 2.2.4 → 2.8.1, where the audit caught work that had just been
 authored.** `v1.6.0` was the original pass and sits outside the streak: the every-release
 ruling came at 2.2.5, and the releases between 1.6.0 and 2.2.4 had no audit at all.
 
@@ -159,6 +159,7 @@ shipped-and-green at the time" sounds pre-existing). The range commits are what 
 | 13 | v2.7.0 | 33 findings, 31 held, 0 blockers — every held finding in the draft notes, all authored minutes earlier |
 | 14 | v2.7.1 | 25 confirmed / 6 refuted, including a real code defect that shipped that day: `theme_vars` refused underscores in a token name, so a user-authored material called `oak_wide` had editor controls no theme entry could name |
 | 15 | v2.8.0 | A real code defect in work authored that day: a run refused at the read-back left the settings the device HAD accepted sitting on the robot — the apply writes every axis before reading any back, and the refusal aborts the start, so the job-finished restore never armed. The zone path had always restored-then-raised; the room path was the shorter copy. Plus eight notes corrections, including a module count neither re-derivation could reproduce. A SECOND PASS was required and earned its place: the range grew by seven commits — four community-form themes, an animal, and two fixes of mine. It found no wrong claim but six more corrections, the sharpest being a provenance claim ("came in through the community submission forms") that would have read to users as outside contributions when all six envelopes are authored in-house, and a profile-overwrite sentence stated universally when the code only preserves the two sequences a flat queue cannot spell |
+| 16 | v2.8.1 | A hardware claim authored that day, refuted: the carpet leg was ordered last on the stated rationale that a station-equipped machine washes and dries the pad first, and that rationale had already reached the release notes, a docstring and the invariants doc. Nothing waits on the station — `_PHASE_SETTLE_SECONDS = 10` (45 only when the next room IS the dock room), no code reads `self_wash_base_status` as a gate, and a real drying cycle runs for hours. Two important notes defects with it: a Learning Review fix sat under **Fixed** when the diff touched no learning file and `global_settings` appears nowhere in `learning/` or `listeners/`, and the panel's new carpet note was described as matching the split when its mop predicate is run-level and the split is per-phase. Also held: the notes never said the fix reaches Dreame alone — it is the only brand declaring `dispatch.global_settings` (`adapters/dreame/adapter.py:408`), so the scope line was added before publishing. The second pass earned its place again: it confirmed both corrections and is what found the hardware claim |
 
 Rows 12 and 13 close a gap the 2.7.1 release commit left open: it stated the streak as a floor
 of eleven because those two had shipped after the record was written and their outcomes were
